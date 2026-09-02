@@ -1,0 +1,70 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+.env
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### 로컬 실행 로그와 임시 산출물 ###
+*.log
+/.tmp/
+/outputs/
+__pycache__/
+*.pyc
+
+### 개인 학습 기록과 AI 작업 인수인계 (로컬 파일은 유지) ###
+/question*.md
+/AGENTS.md
+/CLAUDE.md
+/docs/session-handoff-*.md
+
+### 로컬 실험 코드 (일반 회귀 테스트와 SqlGraphLoader는 공유) ###
+/scripts/experiments/
+/src/test/java/com/example/demo/subway/criteria/
+/src/test/java/com/example/demo/subway/engine/CostModelComparisonTest.java
+/src/test/java/com/example/demo/subway/engine/DijkstraPrototypeTest.java
+/src/test/java/com/example/demo/subway/engine/MidpointExperimentTest.java
+/src/test/java/com/example/demo/subway/engine/MidpointFrequencyExperimentTest.java
+/src/test/java/com/example/demo/subway/engine/TopCandidatesTest.java
+/src/test/java/com/example/demo/subway/engine/WaitTimeImpactTest.java
+/src/test/java/com/example/demo/place/AwesomeCafeCoverageExperimentTest.java
+/src/test/java/com/example/demo/place/KakaoPlaceGridExperimentTest.java
+
+### 실험 보고서와 실험 전용 입력 자료 ###
+/src/test/**/*-experiment.md
+/src/test/java/com/example/demo/place/seoul-permit-coordinate-pilot.md
+/src/test/resources/ridership/
+/src/test/resources/place/awesome-cafe-seoul-verification.tsv
+/src/test/resources/place/awesome-cafe-top15-kakao-links.tsv
+# place/의 나머지 TSV 3개는 시드 회귀 테스트의 입력이므로 제외하지 않는다.

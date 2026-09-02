@@ -1,0 +1,15 @@
+# 로컬 개발 전용. application.yml 위에 덮어씌워진다.
+# 프로파일 파일에는 spring.profiles.active 를 쓸 수 없다(부팅 에러).
+spring:
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true      # SQL 을 여러 줄로 정렬해서 출력
+        highlight_sql: true   # 키워드에 색
+
+logging:
+  level:
+    # Hibernate 가 실제로 날린 SQL
+    org.hibernate.SQL: debug
+    # ? 자리에 들어간 실제 파라미터 값. show-sql 만으로는 ? 로만 보인다.
+    org.hibernate.orm.jdbc.bind: trace

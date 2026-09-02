@@ -1,0 +1,522 @@
+<!doctype html>
+<!--
+  중간지역 추천 API를 비개발자에게 보여주기 위한 발표용 단일 화면.
+  계산을 다시 구현하지 않고 같은 Spring Boot 서버의 /api/midpoints를 호출한다.
+-->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리 어디서 만날까?</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1f2937;
+      --muted: #667085;
+      --line: #dfe5ec;
+      --surface: #ffffff;
+      --background: #f4f7fb;
+      --primary: #2f65d9;
+      --primary-dark: #204ba9;
+      --primary-soft: #edf3ff;
+      --accent: #ffb14e;
+      --danger: #c9362b;
+      --shadow: 0 18px 50px rgba(31, 41, 55, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(47, 101, 217, 0.13), transparent 28rem),
+        radial-gradient(circle at 92% 18%, rgba(255, 177, 78, 0.13), transparent 25rem),
+        var(--background);
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(1040px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 54px 0 72px;
+    }
+
+    .hero {
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--primary);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.2rem, 6vw, 4.4rem);
+      line-height: 1.05;
+      letter-spacing: -0.055em;
+    }
+
+    .hero p:last-child {
+      max-width: 650px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+
+    .panel {
+      padding: clamp(22px, 4vw, 38px);
+      border: 1px solid rgba(223, 229, 236, 0.9);
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      letter-spacing: -0.035em;
+    }
+
+    .counter {
+      flex: none;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .station-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .station-field {
+      position: relative;
+    }
+
+    .station-field label {
+      display: block;
+      margin: 0 0 7px 3px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .station-field input {
+      width: 100%;
+      height: 54px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+      background: #fbfcfe;
+      color: var(--ink);
+      font-size: 1rem;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .station-field input:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 4px rgba(47, 101, 217, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .button {
+      min-height: 48px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 13px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.15s, background 0.15s, opacity 0.15s;
+    }
+
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button:disabled { cursor: not-allowed; opacity: 0.48; }
+
+    .button-secondary {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .button-primary {
+      margin-left: auto;
+      padding-inline: 25px;
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 8px 20px rgba(47, 101, 217, 0.24);
+    }
+
+    .button-primary:hover:not(:disabled) { background: var(--primary-dark); }
+
+    .message {
+      display: none;
+      margin: 18px 0 0;
+      padding: 13px 15px;
+      border-radius: 12px;
+      background: #fff1ef;
+      color: var(--danger);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .message.visible { display: block; }
+
+    .results {
+      display: none;
+      margin-top: 30px;
+    }
+
+    .results.visible { display: block; }
+
+    .result-intro {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .result-intro h2 {
+      margin: 0;
+      font-size: clamp(1.65rem, 3.5vw, 2.25rem);
+      letter-spacing: -0.04em;
+    }
+
+    .result-intro p {
+      margin: 7px 0 0;
+      color: var(--muted);
+    }
+
+    .candidate-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .candidate {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: 0 10px 28px rgba(31, 41, 55, 0.07);
+    }
+
+    .candidate:first-child {
+      border-color: rgba(47, 101, 217, 0.42);
+      box-shadow: 0 16px 35px rgba(47, 101, 217, 0.13);
+    }
+
+    .candidate-summary {
+      display: grid;
+      grid-template-columns: auto minmax(160px, 1fr) repeat(2, minmax(120px, auto));
+      align-items: center;
+      gap: 20px;
+      padding: 22px 24px;
+    }
+
+    .rank {
+      display: grid;
+      width: 45px;
+      height: 45px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 900;
+    }
+
+    .candidate:first-child .rank {
+      background: var(--primary);
+      color: white;
+    }
+
+    .station-name {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.035em;
+    }
+
+    .metric {
+      min-width: 0;
+    }
+
+    .metric span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .metric strong {
+      font-size: 1.03rem;
+    }
+
+    .arrival-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1px;
+      border-top: 1px solid var(--line);
+      background: var(--line);
+    }
+
+    .arrival {
+      min-width: 0;
+      padding: 15px 18px;
+      background: #fbfcfe;
+    }
+
+    .arrival strong,
+    .arrival span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .arrival strong { margin-bottom: 5px; }
+    .arrival span { color: var(--muted); font-size: 0.9rem; }
+
+    .footnote {
+      margin: 16px 2px 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 720px) {
+      .page { padding-top: 34px; }
+      .station-list { grid-template-columns: 1fr; }
+      .button-primary { width: 100%; margin-left: 0; order: 3; }
+      .candidate-summary { grid-template-columns: auto 1fr; gap: 13px; }
+      .candidate-summary .metric { padding-left: 58px; grid-column: 1 / -1; }
+      .result-intro { align-items: start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<main class="page">
+  <header class="hero">
+    <p class="eyebrow">공정한 중간지역 찾기</p>
+    <h1>우리, 어디서 만날까?</h1>
+    <p>각자 출발할 역을 입력하면 가장 오래 이동하는 사람의 부담이 작은 지역을 찾아드려요.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="input-title">
+    <div class="section-heading">
+      <h2 id="input-title">출발역을 알려주세요</h2>
+      <span class="counter" id="counter">3명 / 최대 7명</span>
+    </div>
+
+    <form id="midpoint-form">
+      <div class="station-list" id="station-list"></div>
+      <datalist id="station-options"></datalist>
+
+      <div class="actions">
+        <button class="button button-secondary" id="add-button" type="button">+ 참가자 추가</button>
+        <button class="button button-secondary" id="remove-button" type="button" disabled>마지막 참가자 삭제</button>
+        <button class="button button-primary" id="submit-button" type="submit">중간지역 찾기</button>
+      </div>
+      <p class="message" id="message" role="alert"></p>
+    </form>
+  </section>
+
+  <section class="results" id="results" aria-live="polite">
+    <div class="result-intro">
+      <div>
+        <h2>추천 중간지역</h2>
+        <p>가장 오래 걸리는 사람의 부담이 작은 순서예요.</p>
+      </div>
+      <button class="button button-secondary" id="retry-button" type="button">다시 입력하기</button>
+    </div>
+    <div class="candidate-list" id="candidate-list"></div>
+    <p class="footnote">이동시간은 지하철 그래프와 환승 비용을 반영한 예상값이며, 실제 운행 상황에 따라 달라질 수 있습니다.</p>
+  </section>
+</main>
+
+<script>
+  const MIN_PARTICIPANTS = 3;
+  const MAX_PARTICIPANTS = 7;
+
+  const form = document.querySelector('#midpoint-form');
+  const stationList = document.querySelector('#station-list');
+  const stationOptions = document.querySelector('#station-options');
+  const counter = document.querySelector('#counter');
+  const addButton = document.querySelector('#add-button');
+  const removeButton = document.querySelector('#remove-button');
+  const submitButton = document.querySelector('#submit-button');
+  const message = document.querySelector('#message');
+  const results = document.querySelector('#results');
+  const candidateList = document.querySelector('#candidate-list');
+  const retryButton = document.querySelector('#retry-button');
+
+  function participantCount() {
+    return stationList.querySelectorAll('input').length;
+  }
+
+  function addParticipant(value = '') {
+    const number = participantCount() + 1;
+    if (number > MAX_PARTICIPANTS) return;
+
+    const field = document.createElement('div');
+    field.className = 'station-field';
+    field.innerHTML = `
+      <label for="station-${number}">참가자 ${number}</label>
+      <input id="station-${number}" name="station" type="text" list="station-options"
+             placeholder="예: ${number === 1 ? '노원' : number === 2 ? '홍대입구' : '강남'}"
+             autocomplete="off" value="${escapeHtml(value)}" required>
+    `;
+    stationList.appendChild(field);
+    updateControls();
+  }
+
+  function removeParticipant() {
+    if (participantCount() <= MIN_PARTICIPANTS) return;
+    stationList.lastElementChild.remove();
+    updateControls();
+  }
+
+  function updateControls() {
+    const count = participantCount();
+    counter.textContent = `${count}명 / 최대 ${MAX_PARTICIPANTS}명`;
+    addButton.disabled = count >= MAX_PARTICIPANTS;
+    removeButton.disabled = count <= MIN_PARTICIPANTS;
+  }
+
+  function showMessage(text) {
+    message.textContent = text;
+    message.classList.toggle('visible', Boolean(text));
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  function minutes(seconds) {
+    return `${Math.round(seconds / 60)}분`;
+  }
+
+  function renderCandidate(candidate) {
+    const arrivals = candidate.arrivals.map(arrival => `
+      <div class="arrival">
+        <strong>${escapeHtml(arrival.participant)}</strong>
+        <span>${escapeHtml(arrival.duration)} · 환승 ${arrival.transfers}회</span>
+      </div>
+    `).join('');
+
+    return `
+      <article class="candidate">
+        <div class="candidate-summary">
+          <div class="rank">${candidate.rank}</div>
+          <h3 class="station-name">${escapeHtml(candidate.station)}</h3>
+          <div class="metric">
+            <span>가장 긴 이동시간</span>
+            <strong>${escapeHtml(candidate.worstDuration)}</strong>
+          </div>
+          <div class="metric">
+            <span>참가자 간 시간 차이</span>
+            <strong>${minutes(candidate.spreadSeconds)}</strong>
+          </div>
+        </div>
+        <div class="arrival-list">${arrivals}</div>
+      </article>
+    `;
+  }
+
+  async function loadStations() {
+    try {
+      const response = await fetch('/api/subway/stations');
+      const body = await response.json();
+      if (!response.ok || !body.success) return;
+      stationOptions.innerHTML = body.data
+        .map(station => `<option value="${escapeHtml(station)}"></option>`)
+        .join('');
+    } catch (_) {
+      // 자동완성 실패는 핵심 계산을 막지 않는다. 사용자는 역 이름을 직접 입력할 수 있다.
+    }
+  }
+
+  async function findMidpoints(event) {
+    event.preventDefault();
+    showMessage('');
+
+    const stations = [...stationList.querySelectorAll('input')]
+      .map(input => input.value.trim());
+
+    if (stations.some(station => !station)) {
+      showMessage('모든 참가자의 출발역을 입력해주세요.');
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = '중간지역을 찾고 있어요…';
+
+    const params = new URLSearchParams({ limit: '3', minGapSeconds: '480' });
+    stations.forEach(station => params.append('stations', station));
+
+    try {
+      const response = await fetch(`/api/midpoints?${params.toString()}`);
+      const body = await response.json();
+
+      if (!response.ok || !body.success) {
+        throw new Error(body.error?.message || '중간지역을 찾지 못했습니다.');
+      }
+
+      candidateList.innerHTML = body.data.candidates.map(renderCandidate).join('');
+      results.classList.add('visible');
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (error) {
+      results.classList.remove('visible');
+      showMessage(error.message || '서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.');
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = '중간지역 찾기';
+    }
+  }
+
+  for (let i = 0; i < MIN_PARTICIPANTS; i++) addParticipant();
+  loadStations();
+
+  addButton.addEventListener('click', () => {
+    addParticipant();
+    stationList.lastElementChild.querySelector('input').focus();
+  });
+  removeButton.addEventListener('click', removeParticipant);
+  form.addEventListener('submit', findMidpoints);
+  retryButton.addEventListener('click', () => {
+    document.querySelector('#input-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    stationList.querySelector('input').focus();
+  });
+</script>
+</body>
+</html>

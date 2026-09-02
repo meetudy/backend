@@ -1,0 +1,333 @@
+# 물리 ERD — V5 장소·시설 적용 모델
+
+*2026-09-01 갱신. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.*
+
+> **구현 상태:** Flyway V5와 JPA 엔티티 매핑까지 적용한 물리 모델이다.
+> 현재 DB에는 V2의 `place`·`station_collection` 캐시 테이블이 아직 남아 있다.
+> V2 테이블은 신규 Repository·승인 흐름·조회 코드의 전환과 기존 행 수를 확인한 뒤 후속 마이그레이션에서 제거한다.
+
+같은 모델의 형식:
+
+| 파일 | 표기 | 용도 |
+|---|---|---|
+| `erd.md` | Mermaid | 관계와 핵심 컬럼을 빠르게 검토 |
+| `erd.dbml` | DBML | dbdiagram.io에서 물리 ERD 출력 |
+| `erd-chen.drawio` | Chen | 논리 모델과 관계의 의미 검토 |
+| `domain.md` | 데이터 사전 | 값·NULL·상태 전이 규칙 |
+
+---
+
+## 1. 논리 모델을 물리 모델로 옮긴 결과
+
+| 논리 개념 | 물리 표현 | 키 결정 |
+|---|---|---|
+| 약한 엔티티 `PARTICIPANT` | `participant` | 편의를 위한 `id` PK + `(room_id, nickname)` UNIQUE |
+| `CURATED_PLACE`—`STATION` M:N | `curated_place_station` | `(curated_place_id, station_name)` 복합 PK + 관계의 직선거리, 별도 `id` 없음 |
+| 익명 신규 장소 제안 | `place_submission` | 독립 `id` PK, 승인 시 해결된 `curated_place_id` 연결 |
+| 장소당 여러 시설 제보 | `facility_report` | 독립 `id` PK + `curated_place_id` FK |
+| 관리자 최종 심사 0..1회 | `place_submission.reviewed_by_admin_id`, `facility_report.reviewed_by_admin_id` | 승인 전 NULL인 `admin.id` FK. `review_action` 테이블 없음 |
+| 확정장소 | `room.confirmed_place_*` | FK가 아닌 스냅샷 |
+| Kakao 실시간 후보 | 테이블 없음 | 요청 메모리에서만 사용하고 응답 후 폐기 |
+
+`station_name`은 논리적으로 STATION을 가리키지만, 659개 역은 `StationIndex`가 메모리에서 만드는
+그룹이므로 참조할 물리 테이블이 없다. `participant.station_name`, `room.confirmed_station`,
+`curated_place_station.station_name`은 같은 `VARCHAR(50)` 도메인을 사용하지만 FK는 아니다.
+
+---
+
+## 2. Mermaid ERD
+
+```mermaid
+erDiagram
+    room ||--o{ participant : "contains"
+    curated_place ||--o{ curated_place_station : "shown near"
+    curated_place ||--o{ facility_report : "receives"
+    curated_place o|--o{ place_submission : "resolves"
+    admin o|--o{ place_submission : "reviews"
+    admin o|--o{ facility_report : "reviews"
+    station_nodes ||--o{ station_edges : "from"
+    station_nodes ||--o{ station_edges : "to"
+
+    room {
+        bigint id PK
+        varchar code UK
+        varchar title
+        int expected_participant_count
+        datetime scheduled_at
+        char host_token
+        varchar status
+        varchar confirmed_station
+        varchar confirmed_place_source
+        varchar confirmed_place_source_id
+        varchar confirmed_place_name
+        varchar confirmed_place_url
+        varchar confirmed_place_address
+        decimal confirmed_place_latitude
+        decimal confirmed_place_longitude
+        datetime confirmed_at
+        datetime created_at
+        datetime expires_at
+    }
+
+    participant {
+        bigint id PK
+        bigint room_id FK
+        varchar nickname
+        varchar station_name
+        datetime created_at
+    }
+
+    curated_place {
+        bigint id PK
+        varchar name
+        varchar road_address
+        varchar place_type
+        varchar visibility_status
+        varchar kakao_place_id UK
+        varchar kakao_place_url
+        decimal latitude
+        decimal longitude
+        varchar power_level
+        varchar seat_level
+        varchar wifi_status
+        varchar reservation_status
+        varchar size_level
+        varchar basic_source_type
+        varchar basic_source_reference
+        datetime basic_checked_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    curated_place_station {
+        bigint curated_place_id PK,FK
+        varchar station_name PK
+        int straight_line_distance_meters
+    }
+
+    place_submission {
+        bigint id PK
+        varchar submitted_name
+        varchar submitted_road_address
+        varchar submitted_kakao_place_id
+        varchar submitted_kakao_place_url
+        decimal submitted_latitude
+        decimal submitted_longitude
+        varchar power_level
+        varchar seat_level
+        varchar wifi_status
+        varchar reservation_status
+        varchar size_level
+        varchar submitter_type
+        varchar source_type
+        varchar submission_status
+        datetime observed_at
+        varchar evidence_reference
+        varchar note
+        bigint resolved_curated_place_id FK
+        bigint reviewed_by_admin_id FK
+        datetime reviewed_at
+        varchar rejection_reason
+        datetime created_at
+    }
+
+    facility_report {
+        bigint id PK
+        bigint curated_place_id FK
+        varchar submitter_type
+        varchar source_type
+        varchar report_status
+        datetime observed_at
+        varchar evidence_reference
+        varchar note
+        varchar power_level
+        varchar seat_level
+        varchar wifi_status
+        varchar reservation_status
+        varchar size_level
+        bigint reviewed_by_admin_id FK
+        datetime reviewed_at
+        varchar rejection_reason
+        datetime created_at
+    }
+
+    admin {
+        bigint id PK
+        varchar login_id UK
+        varchar password_hash
+        varchar display_name
+        varchar admin_status
+        datetime created_at
+        datetime updated_at
+    }
+
+    station_nodes {
+        int id PK
+        varchar station_name
+        varchar line_no
+        varchar station_code
+        char timetable_code
+        decimal latitude
+        decimal longitude
+        boolean is_supported
+    }
+
+    station_edges {
+        bigint id PK
+        int from_node_id FK
+        int to_node_id FK
+        int seconds
+        varchar edge_type
+        varchar source
+    }
+```
+
+---
+
+## 3. 테이블별 책임
+
+### `room`
+
+모임의 수명과 확정 결과를 가진다. 확정 장소는 CURATED와 KAKAO_LIVE 중 어느 쪽도 될 수 있으므로
+특정 장소 테이블을 FK로 참조하지 않는다.
+
+- `confirmed_place_source`: `CURATED` / `KAKAO_LIVE`
+- `confirmed_place_source_id`: 서로 다른 ID 형식을 담는 `VARCHAR(64)`
+- CURATED는 이름·주소·좌표까지 스냅샷으로 보존할 수 있다.
+- KAKAO_LIVE는 운영 전 재확인한 저장 허용 범위에 맞춰 장소 ID·랜딩 URL만 남긴다.
+- 모든 `confirmed_*`가 NULL이면 아직 확정되지 않은 상태다.
+
+### `participant`
+
+논리적으로는 `(room, nickname)`으로 식별되는 약한 엔티티지만, JPA와 삭제 API의 단순성을 위해
+물리적으로 `id BIGINT AUTO_INCREMENT`를 둔다. `UNIQUE(room_id, nickname)`이 논리 식별 규칙의
+최종 판정자다. `room_id` FK는 `ON DELETE CASCADE`다.
+
+### `curated_place`
+
+서비스가 직접 관리하는 장소 마스터이자 승인된 시설 현재값이다. Kakao 전체 응답 캐시가 아니다.
+
+- `kakao_place_id`와 `kakao_place_url`은 선택적 연결값이다.
+- `kakao_place_id`는 NULL 허용 UNIQUE다. MySQL은 NULL 여러 개를 허용한다.
+- 시설 현재값 다섯 개는 `NOT NULL DEFAULT 'UNKNOWN'`이다.
+- `visibility_status`로 폐업·재검토 대상을 hard delete하지 않고 숨긴다.
+- 기본정보 출처와 확인일은 시설 제보 이력과 별도로 둔다.
+
+### `curated_place_station`
+
+자체 장소가 어느 역의 추천 결과에 나타나는지 나타내는 교차 테이블이다.
+
+- PK: `(curated_place_id, station_name)`
+- `curated_place_id`만 FK다. 삭제 시 연결행은 CASCADE한다.
+- `straight_line_distance_meters`는 장소 좌표와 역 중심점으로 계산한 Haversine 직선거리다. 도보거리나 도보시간이 아니다.
+- 논리 Chen 모델에서는 `위치` 관계의 유도 속성이지만, 거리순 조회를 위해 물리 DB에 저장한다.
+- 좌표가 있는 장소는 가까운 지원 역 최대 3개와 연결하고, 1km 밖이라는 이유로 장소를 삭제하지 않는다.
+- 조회는 역 기준이므로 `(station_name, straight_line_distance_meters, curated_place_id)` 보조 인덱스가 필요하다.
+- 별도 `id`는 관계 자체에 독립 수명이나 참조자가 없으므로 만들지 않는다.
+
+### `facility_report`
+
+익명 사용자·GDG·관리자 조사와 자동 수집 GitHub·블로그 근거에서 들어온 시설 수정 제보 원본이다. 한 장소에 여러 제보가 생기므로
+`curated_place_id`를 PK로 쓸 수 없고 독립 `id`가 필요하다.
+
+- 제보 시설값은 부분 입력을 허용한다. 여기서 NULL은 **미확인**이 아니라 **이 제보가 답하지 않음**이다.
+- `submitter_type`은 입력 경로, `source_type`은 자동 수집의 원출처다. 둘을 한 enum에 섞지 않는다.
+- `SYSTEM` 제보는 `source_type`과 `evidence_reference`가 필수다. 직접 제보는 `source_type`이 NULL일 수 있다.
+- 별도 `collected_at`은 두지 않는다. 실제 관찰일은 `observed_at`, DB 등록일은 `created_at`이 담당한다.
+- 저장소명·라이선스·커밋을 별도 컬럼으로 반복하지 않는다. 라이선스는 프로젝트 문서, 커밋은 고정 근거 URL로 보존한다.
+- 다섯 시설값 중 최소 하나는 NOT NULL이어야 한다.
+- 승인 시 입력된 값만 `curated_place` 현재값에 병합한다. NULL로 기존 값을 덮지 않는다.
+- `reviewed_by_admin_id`와 `reviewed_at`은 PENDING 동안 NULL이다.
+- REJECTED일 때 `rejection_reason`을 기록하고 장소 현재값은 바꾸지 않는다.
+- 관리자 대기 목록용 `(report_status, created_at)` 인덱스를 둔다.
+
+### `place_submission`
+
+DB에 없는 새 카페와 그 시설정보를 익명으로 제안하는 승인 전 원본이다.
+
+- 익명 제출자는 계정 FK 없이 `submitter_type = ANONYMOUS`로 기록한다.
+- 상호·도로명주소는 필수이며 시설값 다섯 개 중 하나 이상을 제출해야 한다.
+- `SYSTEM` 제출은 `source_type`과 고정 근거 URL이 필수다.
+- 승인 시 새 `curated_place`를 만들거나 기존 중복 장소와 병합하고 `resolved_curated_place_id`를 남긴다.
+- 반려된 행도 삭제하지 않아 중복 제안과 관리자 판단을 보존한다.
+- 제안 원본, 장소 생성·병합, 시설 현재값 반영, 상태 변경은 하나의 승인 트랜잭션으로 다룬다.
+
+### `admin`
+
+일반 사용자 계정과 분리된 심사 전용 계정이다. 공개 가입은 없다.
+
+- `login_id`는 UNIQUE다.
+- 비밀번호 원문은 저장하지 않고 `password_hash`만 저장한다.
+- 삭제 대신 `admin_status = 'DISABLED'`로 비활성화해 과거 심사 FK를 보존한다.
+
+---
+
+## 4. 상태와 CHECK 제약
+
+MySQL 컬럼은 확장 가능한 `VARCHAR`로 두되 DB CHECK와 애플리케이션 enum을 같은 값으로 유지한다.
+
+| 컬럼 | 허용값 |
+|---|---|
+| `room.status` | `OPEN`, `CONFIRMED` |
+| `room.confirmed_place_source` | `CURATED`, `KAKAO_LIVE`, NULL |
+| `curated_place.visibility_status` | `ACTIVE`, `REVIEW_REQUIRED`, `HIDDEN` |
+| `curated_place.place_type` | `CAFE` |
+| `curated_place.basic_source_type` | `DIRECT`, `OFFICIAL`, `GITHUB`, `PUBLIC_DATA`, `USER_SUBMISSION`, `OTHER` |
+| `place_submission.submitter_type`, `facility_report.submitter_type` | `ANONYMOUS`, `GDG`, `ADMIN`, `SYSTEM` |
+| `place_submission.submission_status` | `PENDING`, `APPROVED`, `REJECTED` |
+| `place_submission.source_type`, `facility_report.source_type` | `GITHUB`, `BLOG`, `OTHER`, NULL |
+| `facility_report.report_status` | `PENDING`, `APPROVED`, `REJECTED` |
+| `admin.admin_status` | `ACTIVE`, `DISABLED` |
+| `curated_place.power_level` | `UNKNOWN`, `NONE`, `FEW`, `MANY` |
+| `curated_place.seat_level` | `UNKNOWN`, `FEW`, `MEDIUM`, `MANY` |
+| `curated_place.wifi_status`, `reservation_status` | `UNKNOWN`, `AVAILABLE`, `UNAVAILABLE` |
+| `curated_place.size_level` | `UNKNOWN`, `SMALL`, `MEDIUM`, `LARGE` |
+| `curated_place_station.straight_line_distance_meters` | 0 이상의 정수 미터 |
+| `place_submission.power_level`, `facility_report.power_level` | `NONE`, `FEW`, `MANY`, NULL |
+| `place_submission.seat_level`, `facility_report.seat_level` | `FEW`, `MEDIUM`, `MANY`, NULL |
+| 두 테이블의 `wifi_status`, `reservation_status` | `AVAILABLE`, `UNAVAILABLE`, NULL |
+| 두 테이블의 `size_level` | `SMALL`, `MEDIUM`, `LARGE`, NULL |
+
+`place_submission`과 `facility_report`의 부분 입력 컬럼에는 `UNKNOWN`을 넣지 않고 NULL을 사용한다. `UNKNOWN`은 승인된
+현재값이 아직 없다는 의미이고, NULL은 특정 제보가 그 항목을 답하지 않았다는 의미라 서로 다르다.
+
+---
+
+## 5. 인덱스와 외래키
+
+| 테이블 | 키/인덱스 | 이유 |
+|---|---|---|
+| `room` | `UNIQUE(code)`, `INDEX(expires_at)` | 초대 링크 식별, 만료 방 정리 |
+| `participant` | `UNIQUE(room_id, nickname)` | 방 안 닉네임 식별 + room 조회 leftmost prefix |
+| `curated_place` | `UNIQUE(kakao_place_id)`, `INDEX(visibility_status)` | 정확 중복 연결, 노출 장소 조회 |
+| `curated_place_station` | `PK(curated_place_id, station_name)` | 관계 중복 차단 |
+| `curated_place_station` | `INDEX(station_name, straight_line_distance_meters, curated_place_id)` | 역 기준 거리순 장소 조회 |
+| `place_submission` | `INDEX(submission_status, created_at)` | 관리자 신규 장소 대기 목록 |
+| `place_submission` | `INDEX(submitted_kakao_place_id, submission_status)` | 같은 Kakao 장소 ID 제안 중복 검토 |
+| `facility_report` | `INDEX(curated_place_id, created_at)` | 장소별 제보 이력 |
+| `facility_report` | `INDEX(report_status, created_at)` | 관리자 승인 대기 목록 |
+| `admin` | `UNIQUE(login_id)` | 관리자 로그인 식별 |
+
+외래키 삭제 정책:
+
+- `participant.room_id → room.id`: `ON DELETE CASCADE`
+- `curated_place_station.curated_place_id → curated_place.id`: `ON DELETE CASCADE`
+- `place_submission.resolved_curated_place_id → curated_place.id`: `ON DELETE RESTRICT` — 승인 결과 추적
+- `place_submission.reviewed_by_admin_id → admin.id`: `ON DELETE RESTRICT` — 심사자 보존
+- `facility_report.curated_place_id → curated_place.id`: `ON DELETE RESTRICT` — 제보 이력 보존
+- `facility_report.reviewed_by_admin_id → admin.id`: `ON DELETE RESTRICT` — 심사자 보존
+- `station_edges.from_node_id/to_node_id → station_nodes.id`: 기존 V1 유지
+
+---
+
+## 6. 적용 결과와 후속 마이그레이션 범위
+
+다음 중 1~3과 5는 적용을 마쳤고, 4의 레거시 제거만 후속 마이그레이션으로 남아 있다.
+
+1. `admin`, `curated_place`, `curated_place_station`, `place_submission`, `facility_report` 생성 ✅
+2. `room`의 Kakao 전용 확정 컬럼을 출처 공통 스냅샷 컬럼으로 확장 ✅
+3. 정규화된 GitHub 후보 39곳을 V6에서 `place_submission(PENDING)`으로 적재 ✅
+4. 신규 Repository·승인 흐름·조회 코드 전환과 행 수 확인 뒤 V2의 `place`, `station_collection`과 대응 엔티티 제거
+5. V5 JPA 엔티티 `ddl-auto: validate`와 부팅 검증 ✅
+
+이미 적용된 V2~V6 파일은 수정하지 않는다.

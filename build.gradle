@@ -1,0 +1,113 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.1.0'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	// Boot 4 에서 WebClient 본체와 자동설정을 함께 가져오는 전용 스타터다.
+	// MVC 서버는 그대로 유지하고, 외부 Kakao REST API 호출에만 반응형 클라이언트를 쓴다.
+	implementation 'org.springframework.boot:spring-boot-starter-webclient'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+	// ── 스키마 버전 관리 ──
+	// flyway-core  : Flyway 본체.  flyway-mysql : MySQL 전용 지원(9.x 부터 별도 모듈)
+	// spring-boot-flyway : 자동설정. Boot 3.x 에서는 spring-boot-autoconfigure 안에
+	//   FlywayAutoConfiguration 이 들어 있었지만, Boot 4 는 자동설정을 기술별 모듈로 쪼갰다.
+	//   이게 없으면 flyway-core 가 클래스패스에 있어도 스프링이 Flyway 를 아예 실행하지 않는다.
+	//   에러도 안 난다 — 조용히 빈 DB 로 뜬다 (question.md Q14).
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.flywaydb:flyway-mysql'
+	implementation 'org.springframework.boot:spring-boot-flyway'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	// 실제 Kakao API 를 호출하는 실험은 평소 테스트와 분리한다.
+	// 외부 상태·쿼터 때문에 일반 회귀 테스트에 섞으면 CI 가 불안정해진다.
+	useJUnitPlatform { excludeTags 'external' }
+	// 엔진 프로토타입이 결과를 println 으로 찍는다. 안 켜면 Gradle 이 삼켜버린다.
+	testLogging { showStandardStreams = true }
+	// Windows 콘솔 기본 코드페이지(cp949)로 나가면 한글 역명이 깨진다.
+	jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+}
+
+// `./gradlew kakaoPlaceExperiment` 로만 실행되는 수동 외부 연동 실험.
+// bootRun 과 같은 이유로 .env 를 읽어 테스트 JVM 의 환경변수로 넘긴다.
+tasks.register('kakaoPlaceExperiment', Test) {
+	group = 'verification'
+	description = 'Kakao 1x1 vs 5x5 cafe collection experiment'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform { includeTags 'external' }
+	testLogging { showStandardStreams = true }
+	jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+
+	def envFile = file('.env')
+	if (envFile.exists()) {
+		envFile.eachLine { line ->
+			line = line.trim()
+			if (line && !line.startsWith('#') && line.contains('=')) {
+				def idx = line.indexOf('=')
+				environment line.substring(0, idx).trim(), line.substring(idx + 1).trim()
+			}
+		}
+	}
+}
+
+// MIT 카페 시드의 현재 Kakao 등록 여부와 상위 15개 역 커버리지만 확인한다.
+// 기존 5x5 실험까지 다시 호출하지 않도록 테스트 클래스를 명시적으로 제한한다.
+tasks.register('awesomeCafeCoverageExperiment', Test) {
+	group = 'verification'
+	description = 'Licensed awesome-cafe seed freshness and top-15 station coverage experiment'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform { includeTags 'external' }
+	filter { includeTestsMatching 'com.example.demo.place.AwesomeCafeCoverageExperimentTest' }
+	testLogging { showStandardStreams = true }
+	jvmArgs '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8'
+
+	def envFile = file('.env')
+	if (envFile.exists()) {
+		envFile.eachLine { line ->
+			line = line.trim()
+			if (line && !line.startsWith('#') && line.contains('=')) {
+				def idx = line.indexOf('=')
+				environment line.substring(0, idx).trim(), line.substring(idx + 1).trim()
+			}
+		}
+	}
+}
+
+// .env 를 읽어 bootRun 의 환경변수로 넘긴다.
+// .env 는 원래 Docker Compose 가 읽는 파일이라, JVM 은 그냥 두면 아무것도 못 본다.
+// 비밀값을 application.yml 에 박지 않으려면 이 다리가 필요하다. (.env 는 gitignore 대상)
+tasks.named('bootRun') {
+	def envFile = file('.env')
+	if (envFile.exists()) {
+		envFile.eachLine { line ->
+			line = line.trim()
+			if (line && !line.startsWith('#') && line.contains('=')) {
+				def idx = line.indexOf('=')
+				environment line.substring(0, idx).trim(), line.substring(idx + 1).trim()
+			}
+		}
+	}
+}

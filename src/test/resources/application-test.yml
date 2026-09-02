@@ -1,0 +1,26 @@
+# 테스트 전용. @ActiveProfiles("test") 로 활성화된다.
+# 목적: DB 없이 스프링 컨텍스트가 뜨는지만 본다. 실제 쿼리는 M3 에서 Testcontainers 로.
+spring:
+  datasource:
+    # 실제로 접속하지 않는다. 형식만 맞는 자리표.
+    url: jdbc:mysql://localhost:3307/midpoint
+    username: test
+    password: test
+  jpa:
+    # dialect 를 직접 지정한다. 없으면 Hibernate 가 DB 종류를 알아내려고 커넥션을 연다.
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        boot:
+          # dialect 를 줘도 Hibernate 는 부팅 중 메타데이터를 읽으려 커넥션을 한 번 시도한다.
+          # 실패해도 부팅은 되지만 로그에 "Access denied" 스택트레이스가 남는다.
+          # 진짜 문제가 생겼을 때 그게 묻히므로 아예 끈다.
+          allow_jdbc_metadata_access: false
+
+  # 테스트는 DB 없이 돈다. 켜두면 Flyway 가 커넥션을 열려다 부팅이 실패한다.
+  # (Hibernate 의 dialect 자동감지를 끈 것과 같은 이유 — question.md Q6)
+  # DB 가 필요한 테스트는 M3 에서 Testcontainers 로.
+  flyway:
+    enabled: false

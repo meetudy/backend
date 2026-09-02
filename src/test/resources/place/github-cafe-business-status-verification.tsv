@@ -1,0 +1,50 @@
+# Business-status research performed on 2026-08-31. This is verification evidence, not facility approval.
+# ACTIVE_EVIDENCE: a recent 2026 page, official store page, current event, or current review supports operation.
+# KAKAO_LISTED: exact or conservative name/address match exists in Kakao Local API, but no separate recent evidence was checked.
+# CLOSED_USER_CONFIRMED: the user independently confirmed closure. UNRESOLVED is neither open nor closed.
+source_dataset	source_record	original_name	current_name	region	business_status	verified_at	evidence_type	evidence_reference	note
+awesome-cafe	README.md::서울::카페 캠프통	카페 캠프통	카페 캠프통	서울	CLOSED_USER_CONFIRMED	2026-08-31	USER_CONFIRMATION	user-confirmed:2026-08-31	폐업 이력만 보존
+awesome-cafe	README.md::서울::카페 루보브	카페 루보브	카페루보브	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/186877666	서울 성동구 마조로1길 6 일치
+awesome-cafe	README.md::서울::공그로트	공그로트	공그로트	서울	CLOSED_USER_CONFIRMED	2026-08-31	USER_CONFIRMATION	user-confirmed:2026-08-31	폐업 이력만 보존
+awesome-cafe	README.md::서울::이디야커피 강남대치점	이디야커피 강남대치점	이디야커피 강남대치점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/1313712126	서울 강남구 역삼로 415 일치
+awesome-cafe	README.md::서울::엘피스	엘피스	엘피스카페 신촌점	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_CURRENT_HOURS	https://www.diningcode.com/profile.php?rid=T61gKauNtDJO	현재 영업시간과 최근 방문 후기 확인
+awesome-cafe	README.md::서울::요거프레소 한양대점	요거프레소 한양대점	요거프레소 한양대점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/26414367	서울 성동구 마조로1가길 3 일치
+awesome-cafe	README.md::서울::자유인들	자유인들	자유인들	서울	CLOSED_USER_CONFIRMED	2026-08-31	USER_CONFIRMATION	user-confirmed:2026-08-31	폐업 이력만 보존
+awesome-cafe	README.md::서울::모노블럭	모노블럭	카페모노블럭	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/18758379	서울 마포구 와우산로23길 14 일치
+awesome-cafe	README.md::서울::오플비	오플비	오플비	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/1906626760	서울 강동구 성내로3길 37 일치
+awesome-cafe	README.md::서울::프로토콜	프로토콜	프로토콜 연희	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/33873746	서울 서대문구 연희로 109 일치
+awesome-cafe	README.md::서울::여의도커피	여의도커피	여의도커피	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/1477858091	서울 영등포구 여의대방로 386 일치
+awesome-cafe	README.md::서울::제주몰빵	제주몰빵	제주몰빵	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/905335173	서울 광진구 능동로 209 일치
+awesome-cafe	README.md::서울::트립티 뚝섬유원지자벌레점	트립티 뚝섬유원지자벌레점	트립티 뚝섬유원지자벌레점	서울	CLOSED_USER_CONFIRMED	2026-08-31	USER_CONFIRMATION	user-confirmed:2026-08-31	폐업 이력만 보존
+awesome-cafe	README.md::서울::더 카페 신방	더 카페 신방	더카페 신방	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/717082894	서울 서초구 남부순환로 2575 일치
+awesome-cafe	README.md::서울::쏠티캐빈 용산직영점	쏠티캐빈 용산직영점	쏠티캐빈 용산직영점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/615150893	서울 용산구 새창로44길 10 일치
+awesome-cafe	README.md::서울::카페 동네	카페 동네	카페 동네	서울	CLOSED_USER_CONFIRMED	2026-08-31	USER_CONFIRMATION	user-confirmed:2026-08-31	폐업 이력만 보존
+awesome-cafe	README.md::서울::할리스 구로디지털단지역점	할리스 구로디지털단지역점	할리스 구로디지털단지역점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/13500050	서울 구로구 디지털로32나길 38 일치
+awesome-cafe	README.md::서울::인크커피 가산점	인크커피 가산점	인크커피 가산점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/1652547690	서울 금천구 가산디지털2로 127-20 일치
+awesome-cafe	README.md::서울::북쌔즈	북쌔즈	북쌔즈	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/1004798932	서울 강남구 테헤란로 311 일치
+awesome-cafe	README.md::서울::투썸플레이스 올림픽평화의문점	투썸플레이스 올림픽평화의문점	투썸플레이스 올림픽평화의문점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/336210596	서울 송파구 올림픽로 424 일치
+awesome-cafe	README.md::서울::던킨 원더스청담	던킨 원더스청담	던킨 원더스청담점	서울	KAKAO_LISTED	2026-08-31	KAKAO_EXACT_ADDRESS	http://place.map.kakao.com/1032646285	서울 강남구 도산대로 329 일치
+awesome-cafe	README.md::인천::카페 더 노벰버 라운지	카페 더 노벰버 라운지	더노벰버라운지 송도점	인천	ACTIVE_EVIDENCE	2026-08-31	OFFICIAL_STORE_LIST	https://www.thenovemberlounge.com/	공식 사이트 인천송도점 목록 확인
+awesome-cafe	README.md::인천::카페 세굴라	카페 세굴라	카페 세굴라	인천	CLOSED_USER_CONFIRMED	2026-08-31	USER_CONFIRMATION	user-confirmed:2026-08-31	폐업 이력만 보존
+awesome-cafe	README.md::인천::카페 홀리데이인 인천 송도 더라운지	카페 홀리데이인 인천 송도 더라운지	홀리데이인 인천 송도 더라운지	인천	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS	https://www.diningcode.com/profile.php?rid=1x7m2kUG4P90	현재 영업시간 확인
+awesome-cafe	README.md::인천::카페더스토리 인하대점	카페더스토리 인하대점	STREET91	인천	ACTIVE_EVIDENCE	2026-08-31	RECENT_REBRAND_REPORT	https://www.diningcode.com/profile.php?rid=myMp0DgCOQaZ	2026년 7월 STREET91 전환 안내; Kakao에는 이전 상호가 남음
+awesome-cafe	README.md::인천::The november 라운지 송도테크노파크점	The november 라운지 송도테크노파크점	더노벰버라운지 송도테크노파크점	인천	ACTIVE_EVIDENCE	2026-08-31	OFFICIAL_AND_RECENT_REVIEW	https://www.thenovemberlounge.com/	공식 매장 목록과 2026년 최근 운영 근거 확인
+awesome-cafe	README.md::경기::카페 델로	카페 델로	카페델로	경기	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS_AND_RECENT_REVIEW	https://www.diningcode.com/profile.php?rid=jqVnEcWFvnrX	현재 영업시간과 최근 방문 후기 확인
+awesome-cafe	README.md::경기::카페드플로르 한경점 (Cafe de Flore)	카페드플로르 한경점 (Cafe de Flore)	카페드플로르 한경점	경기	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS_AND_RECENT_REVIEW	https://www.diningcode.com/profile.php?rid=bCgb7PzlNV2j	현재 영업시간과 최근 방문 후기 확인
+awesome-cafe	README.md::경기::오브제커피	오브제커피	오브제커피	경기	ACTIVE_EVIDENCE	2026-08-31	RECENT_REVIEW	https://polle.com/yasmin/posts/106	2026년 방문 후기와 현재 영업시간 확인
+awesome-cafe	README.md::경기::쿠아모스	쿠아모스	쿠아모스	경기	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS_AND_RECENT_REVIEW	https://www.diningcode.com/profile.php?rid=I902XF2K2wxG	현재 영업시간과 최근 방문 후기 확인
+awesome-cafe	README.md::경기::The november 라운지 하남풍산역	The november 라운지 하남풍산역	더노벰버라운지 하남풍산점	경기	ACTIVE_EVIDENCE	2026-08-31	RECENT_REVIEW_AND_JOB_LISTING	https://www.diningcode.com/profile.php?rid=VCLhmMW16p9Q	2026년 최근 방문 후기 확인
+cafeandcowork	data/seoul/52-lab.md	#52 Lab	#52LAB	서울	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS	https://www.diningcode.com/profile.php?rid=5qO3BWr4asFx	원본 좌표 4m, 현재 영업시간 확인
+cafeandcowork	data/seoul/connect-to-toyota-motors-korea.md	CONNECT TO (Lexus Korea)	커넥트투	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_VISIT	https://yunchelin.com/reviews/jamsil/connect-to/	원본 좌표 8m, 2026년 5월 방문 근거
+cafeandcowork	data/seoul/debunk.md	Debunk (디벙크)	디벙크	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_REVIEWS	https://www.diningcode.com/profile.php?rid=IoJgXmedMPTj	원본 좌표 4m, 2026년 최근 방문 후기
+cafeandcowork	data/seoul/gongmyeong.md	Gongmyeong (카페 공명)	카페공명 연남점	서울	ACTIVE_EVIDENCE	2026-08-31	CURRENT_JOB_LISTING	https://www.albamon.com/jobs/detail/118574289	원본 좌표 5m, 2026-08-20 바리스타 채용
+cafeandcowork	data/seoul/intelligentsia.md	Intelligentsia Coffee	인텔리젠시아 커피 명동	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_VISIT	https://www.diningcode.com/profile.php?rid=6PHp7PV9Fyf7	원본 좌표 50m, 최근 방문 후기
+cafeandcowork	data/seoul/ntee.md	CAFE N:TEE 느티	카페 느티	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_VISIT_AND_EVENT	https://222tistory.tistory.com/138	Cafe & Cowork의 Closed 표기와 달리 2026-07 방문 및 2026-08 모임 근거 확인
+cafeandcowork	data/seoul/paul-bassett.md	Paul Bassett	폴바셋 NC타워삼성점	서울	ACTIVE_EVIDENCE	2026-08-31	OFFICIAL_CURRENT_EVENT	https://www.baristapaulbassett.co.kr/whatsNews/event/View.pb?eventSeq=702	원본 좌표 11m, 공식 현재 행사 대상 매장
+cafeandcowork	data/seoul/sector-coffee-roasters.md	Sector Coffee Roasters	섹터커피로스터스 을지로점	서울	ACTIVE_EVIDENCE	2026-08-31	OFFICIAL_STORE_LIST	https://www.sectorcoffee.co.kr/contact	공식 사이트 마른내로 43 을지로점 목록
+cafeandcowork	data/seoul/starbucks-myeongdong.md	Starbucks (Myeongdong)	스타벅스 명동길점	서울	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS	https://www.tabling.co.kr/place/677cc7ca66de5f06987564bb	원본 좌표 12m, 현재 영업시간 확인
+cafeandcowork	data/seoul/starbucks.md	Starbucks (Seolleung Exit 10)	스타벅스 선릉동신빌딩R점	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_VISIT	https://www.diningcode.com/profile.php?rid=9dziXBnP7OxK	원본 좌표 5m, 2026년 최근 방문 후기
+cafeandcowork	data/seoul/sulbing.md	Sulbing	설빙 서울명동2호점	서울	ACTIVE_EVIDENCE	2026-08-31	CURRENT_LISTING	https://www.placeview.co.kr/id/MzE1OTA3MDEx	원본 좌표 4m, 전화·주소 현재 목록
+cafeandcowork	data/seoul/the-coffee-bean-tea-leaf.md	The Coffee Bean & Tea Leaf	커피빈 도심공항점	서울	ACTIVE_EVIDENCE	2026-08-31	CURRENT_HOURS_AND_RECENT_REVIEW	https://www.diningcode.com/profile.php?rid=h5NN7lwzYcjn	원본 좌표 37m, 현재 영업시간과 최근 방문 후기
+cafeandcowork	data/seoul/twosome-sinsa.md	A Twosome Place (Sinsa Station)	투썸플레이스 강남신사점	서울	ACTIVE_EVIDENCE	2026-08-31	OFFICIAL_CURRENT_EVENT	https://dd-mo.twosome.co.kr/ev/eventDtl.do?annoSeqNo=260818&eventDiv=&searchOpt=	원본 좌표 0m, 공식 2026-08 행사 대상 매장
+cafeandcowork	data/seoul/upnd-coffee-roasters.md	upnd Coffee Roasters	어펜드커피로스터스	서울	ACTIVE_EVIDENCE	2026-08-31	RECENT_VISIT	https://www.diningcode.com/profile.php?rid=aGQKFVkHhNbm	원본 좌표 1m, 2026년 최근 방문 후기
