@@ -28,7 +28,7 @@
 | Room API | 🔶 명세 완료, 컨트롤러·서비스 미구현 |
 | 위치 입력 보조 | 🔶 주소/현재 위치 → 가까운 역 최대 2개로 설계 |
 | 장소 추천 | 🔶 V6로 GitHub 후보 39곳을 `place_submission(PENDING)`에 적재. 공식 브랜드 안내 기반 Wi-Fi 힌트는 할리스·폴바셋부터 구현. 인천·경기 9곳 좌표와 혼합 API는 미구현 |
-| 프론트 통합·CORS | ❌ 미구현 |
+| 프론트 통합·CORS | 🔶 개발용 Expo Web CORS 완료. 실제 프론트 연동·운영 주소 설정은 미검증 |
 | git 초기화 | ❌ 아직 `git init` 안 함 |
 
 최근 부팅 검증:
@@ -128,6 +128,18 @@ docker compose up -d
 
 `.env` 항목: `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`.
 `KAKAO_API_KEY`는 Kakao 장소 실험과 M5 실행에 필요하며 `.env`에만 넣는다. 실제 키는 문서·로그에 남기지 않는다.
+
+### Expo 프론트 연동과 CORS
+
+- Expo Go의 Android/iOS 네이티브 요청은 브라우저가 아니므로 CORS 검사를 받지 않는다.
+- Expo Web은 브라우저에서 실행되므로 CORS 검사를 받는다. `local` 프로필은 `localhost`,
+  `127.0.0.1`, 사설 IPv4 대역(`10/8`, `172.16/12`, `192.168/16`)의 HTTP origin과 임의 포트를 허용한다.
+- 실제 휴대폰에서는 `localhost`가 PC가 아니라 휴대폰 자신을 가리킨다. 백엔드 주소는
+  `http://<백엔드 PC의 LAN IP>:8080`처럼 지정해야 한다.
+- 운영 프로필은 기본적으로 어떤 cross-origin 요청도 허용하지 않는다. 배포할 때만
+  `CORS_ALLOWED_ORIGIN_PATTERNS=https://실제-프론트-도메인`을 지정한다. 여러 주소는 쉼표로 구분한다.
+- 현재 쿠키 인증을 사용하지 않으므로 `allowCredentials(false)`다. CORS는 인증 기능이 아니며,
+  방장 전용 변경의 `hostToken` 검증은 서비스/API에서 별도로 수행한다.
 
 > **DB 는 직접 만들지 않는다.** 스키마와 초기 데이터는 `src/main/resources/db/migration/`
 > 의 마이그레이션이 전부 갖고 있고, 앱이 뜰 때 Flyway 가 알아서 적용한다.
@@ -408,7 +420,8 @@ demo/
   - [x] `Room` CURATED·KAKAO_LIVE 공통 스냅샷
 - [ ] V5 신규 Repository · 승인 트랜잭션 · API
 - [ ] 자체 DB + Kakao 실시간 최대 45개 혼합 DTO·서비스·Controller
-- [ ] CORS · 프론트 통합 · 발표 데모
+- [x] 개발용 CORS — Expo Web localhost·사설망 허용, 운영은 환경변수 미설정 시 차단
+- [ ] 실제 프론트 통합 · 운영 프론트 주소 설정 · 발표 데모
 - [x] GitHub 수도권 원본 45행 정규화 — 검수 대상 39개·폐업 숨김 6개, 후보 39곳 현재 상호 병합
 - [x] GitHub 카페 45곳 영업 상태 조사 — 최근 근거 24개·Kakao 동일 주소 등록 15개·폐업 6개·미확인 0개
 - [x] awesome-cafe 서울 후보 16곳 — 서울시 인허가 공공 주소·좌표 보완
