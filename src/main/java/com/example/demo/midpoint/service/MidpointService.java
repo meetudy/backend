@@ -22,7 +22,7 @@ import java.util.List;
 public class MidpointService {
 
     /** 참가자 상한. 없으면 한 요청이 658 × N 계산을 무한정 하게 된다. */
-    private static final int MAX_PARTICIPANTS = 20;
+    private static final int MAX_PARTICIPANTS = 8;
 
     private final ShortestPathTable table;
 
