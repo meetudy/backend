@@ -36,7 +36,10 @@ public enum ErrorCode {
     INVALID_ROOM_CONFIRMATION(HttpStatus.BAD_REQUEST, "확정 장소 값이 올바르지 않다"),
 
     /** 예상 못 한 오류. 스택트레이스는 로그로만 남기고 클라이언트에는 안 내보낸다. */
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했다");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했다"),
+
+    /** 외부 장소 조회 실패 또는 사용할 수 없는 외부 좌표 응답. 부분 성공으로 숨기지 않는다. */
+    PLACE_PROVIDER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "외부 장소 정보를 가져오지 못했다");
 
     private final HttpStatus status;
     private final String defaultMessage;

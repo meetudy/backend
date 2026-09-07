@@ -1,12 +1,12 @@
 # API 명세
 
-*2026-08-24 작성, 2026-09-01 V5 SQL·JPA 적용 상태 반영. 상태 표시: ✅ 구현됨 / 🔶 설계됨(미구현)*
+*2026-08-24 작성, 2026-09-07 장소 추천 구현 및 Swagger 검증 반영. 상태 표시: ✅ 구현됨 / 🔶 설계됨(미구현)*
 
 Base URL — 로컬 `http://localhost:8080`
 Swagger — `/swagger-ui.html` · OpenAPI JSON — `/v3/api-docs`
 
-현재 `/v3/api-docs`에는 구현된 확인용 API만 나타난다. Room·장소 API 구현 전에는 이 문서를
-프론트 계약으로 사용하고, 구현 후에는 OpenAPI JSON을 클라이언트 코드 생성의 기준으로 전환한다.
+현재 `/v3/api-docs`에는 지하철·중간지점·장소 추천 API가 나타난다. Room·관리자 API는 아직 구현 전이며
+이 문서의 🔶 표시는 설계 계약이다. 별도 SwaggerConfig 클래스 없이 SpringDoc 자동설정으로 UI와 JSON이 동작한다.
 
 ---
 
@@ -18,10 +18,10 @@ Swagger — `/swagger-ui.html` · OpenAPI JSON — `/v3/api-docs`
 
 ```jsonc
 // 성공
-{ "success": true, "data": { ... }, "error": null }
+{ "success": true, "data": { ... } }
 
 // 실패
-{ "success": false, "data": null, "error": { "code": "STATION_NOT_FOUND", "message": "그런 역이 없다" } }
+{ "success": false, "error": { "code": "STATION_NOT_FOUND", "message": "그런 역이 없다" } }
 ```
 
 **HTTP 상태코드를 제대로 쓴다.** 성공은 200/201, 실패는 400/404/500.
@@ -34,6 +34,7 @@ Swagger — `/swagger-ui.html` · OpenAPI JSON — `/v3/api-docs`
 | `STATION_NOT_FOUND` | 404 | 그런 역이 없다 |
 | `INVALID_PARAMETER` | 400 | 요청 값이 올바르지 않다 |
 | `INTERNAL_ERROR` | 500 | 서버 내부 오류 |
+| `PLACE_PROVIDER_UNAVAILABLE` | 502 | 외부 장소 HTTP/연결 실패 또는 잘못된 좌표 응답 |
 
 *(room 관련 코드는 구현하며 추가한다 — `ROOM_NOT_FOUND`, `FORBIDDEN`, `NOT_ENOUGH_PARTICIPANTS` 등)*
 
@@ -371,14 +372,15 @@ GET  /api/rooms/{code}                결과 확인
 
 ---
 
-## 5. 장소 🔶
+## 5. 장소 추천 ✅ / 제안·관리자 API 🔶
 
-### 🔶 `GET /api/stations/{stationName}/places`
+### ✅ `GET /api/stations/{stationName}/places`
 
 역 주변의 자체 큐레이션 장소와 Kakao 실시간 카페를 한 응답에서 보여준다.
 
 자체 장소가 적더라도 Kakao 실시간 후보로 화면을 보완한다. 시설 근거가 없는 장소는 제외하거나 추정하지 않고
-`UNKNOWN`으로 반환하며, 승인 상태가 높은 자체 장소를 먼저 정렬한다.
+`UNKNOWN`으로 반환한다. 직선거리 800m 안에서 좌석·공간 → 콘센트·Wi-Fi → 예약 → 거리 순으로 정렬한다.
+`stationName`은 역 검색 API의 대표 이름이다. 추가 반경·페이징 파라미터는 없다.
 
 ```text
 curated_place_station으로 자체 장소 조회
@@ -388,14 +390,15 @@ Kakao 역 중심 거리순 최대 3페이지(45개) 실시간 호출
 부적합 카테고리 분류 → Kakao 장소 ID 중복 제거 → 정렬
 ```
 
-Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. 응답 개수·페이징 방식은 프론트 화면과
-혼합 DTO를 구현할 때 확정한다.
+Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. 자체 후보와 Kakao 최대 45곳을 병합한 전체 목록을
+반환한다. 제외·중복 제거로 줄 수 있고 자체 후보 때문에 45곳을 넘을 수 있다. 자동 반경 확대는 없다.
 
 ```jsonc
 {
   "success": true,
   "data": {
     "station": "한양대",
+    "radiusMeters": 800,
     "places": [
       {
         "source": "CURATED",
@@ -406,13 +409,15 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
         "latitude": 37.5556, "longitude": 127.0435,
         "roadAddress": "서울 성동구 ...",
         "placeUrl": "http://place.map.kakao.com/26338954",
+        "straightLineDistanceMeters": 350,
         "facilityStatus": "PARTIAL",
         "powerLevel": "MANY",
         "seatLevel": "MEDIUM",
         "wifiStatus": "AVAILABLE",
         "reservationStatus": "UNKNOWN",
         "sizeLevel": "MEDIUM",
-        "suitability": "NORMAL"
+        "suitability": "NORMAL",
+        "wifiHint": "UNKNOWN"
       }
     ]
   }
@@ -427,7 +432,14 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
 - `facilityStatus`: `VERIFIED`, `PARTIAL`, `UNKNOWN` 중 하나의 파생 표시값이다.
 - `suitability`: `NORMAL`, `DEMOTED`. `EXCLUDED`는 응답 전에 제거한다.
 - 자체 장소와 Kakao 결과의 `kakaoPlaceId`가 같으면 자체 장소 한 건만 남긴다.
-- 정렬 우선순위는 시설 승인 완료 CURATED → 부분 승인 CURATED → 시설 미확인 CURATED → KAKAO_LIVE다.
+- 설문 순서에 따른 단계별 비교(뒷단계가 앞단계를 뒤집지 않음):
+  좌석 MANY=2/MEDIUM=1 + 규모 LARGE=2/MEDIUM=1 → 콘센트 FEW 또는 MANY=1 + Wi-Fi AVAILABLE=1 →
+  예약 AVAILABLE=1 → 직선거리 오름차순. 그 외 값은 보너스 0이며 미확인을 없음으로 변환하지 않는다.
+- 기존 분류 정책의 DEMOTED는 일반 후보 뒤에 둔다. 최종 동점은 source와 sourceId로 고정한다.
+- 좌석/규모는 정확한 인원 수용·빈자리를 보장하지 않는다. 대화 환경·가격·집중 환경은 데이터가 없어 정렬에 미반영.
+- `straightLineDistanceMeters`는 두 출처 모두 같은 Haversine 공식으로 계산하고 올림한다. 도보 거리 아님.
+- `wifiHint`는 브랜드 기반 가능성으로 지점별 확인 시설이나 정렬 보너스로 쓰지 않는다.
+- 빈 결과는 200과 빈 배열. 없는 역은 404. 외부 HTTP/연결 실패·잘못된 좌표는 502이며 부분 성공을 반환하지 않는다.
 
 ### 익명 신규 장소 제안·시설 제보·관리자 승인 API — V5 목표, 미구현
 

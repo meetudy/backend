@@ -1,5 +1,22 @@
 # Midpoint Finder — Backend
 
+> **2026-09-07 갱신:** V7로 초기 후보 39곳 승인 완료, 자체 장소 ACTIVE 39곳(좌표 30곳).
+> 추천 규칙은 직선거리 800m·시설 정보 우선·자동 반경 확대 없음으로 합의했다.
+> 추가 DB 속성은 만들지 않는다. 역사 내부 여부 분류 제안은 철회했다.
+> 역 연결·800m 공개 장소 조회 구현 및 실제 DB 검증 완료(77건). 명시적 재구축 방식이며
+> 시설 정렬·Kakao 병합·장소 API까지 구현했다. 실제 왕십리 요청 47곳(자체 2 + Kakao 45),
+> Swagger UI/JSON 동작 확인. [API 명세](docs/api.md) 참고.
+> 아래 9월 1일 표의 PENDING 상태는 승인 전 기록이다. Git 초기화는 9월 2일 완료했다.
+
+장소 추천 최초 실행 시 V7 적용 후 역 연결을 한 번 생성한다:
+
+```powershell
+.\gradlew.bat bootRun --args="--app.place.rebuild-station-links=true"
+```
+
+이후에는 평소처럼 실행한다. 승인 장소 좌표가 변경되면 재구축이 필요하며, 관리자 쓰기 작업과
+동시에 실행하지 않는다. 재구축은 기존 연결을 갱신하고 불필요한 연결을 제거한다.
+
 지하철 기반 중간지점 찾기 서비스 (GDGoC DJU 팀 프로젝트) 백엔드.
 
 - Java 25 · Spring Boot 4.1.0 · Gradle 9.5.1 · MySQL 8.0 · JPA · Flyway · SpringDoc(OpenAPI) 3.1.0
