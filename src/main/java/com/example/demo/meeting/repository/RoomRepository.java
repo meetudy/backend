@@ -19,5 +19,5 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     boolean existsByCode(String code);
 
     /** 만료된 방 정리용. {@code expires_at} 이 NOT NULL 이라 빠지는 방이 없다. */
-    long deleteByExpiresAtBefore(LocalDateTime now);
+    long deleteByExpiresAtLessThanEqual(LocalDateTime cutoff);
 }

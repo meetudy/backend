@@ -255,7 +255,7 @@ public class Room {
     }
 
     public boolean isExpired(LocalDateTime now) {
-        return expiresAt.isBefore(now);
+        return !expiresAt.isAfter(now); // 만료 시각과 정확히 같아도 만료다.
     }
 
     /**

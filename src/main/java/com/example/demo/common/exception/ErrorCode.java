@@ -13,6 +13,9 @@ import org.springframework.http.HttpStatus;
  * 에러의 성질에 딸린 것이지 컨트롤러마다 정할 일이 아니기 때문이다.
  */
 public enum ErrorCode {
+    ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "모임을 찾을 수 없다"),
+    ROOM_EXPIRED(HttpStatus.GONE, "만료된 모임이다"),
+    ROOM_CREATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "모임을 생성할 수 없다"),
 
     /** 요청한 역 이름이 그래프에 없다. 오타이거나 우리가 다루지 않는 역. */
     STATION_NOT_FOUND(HttpStatus.NOT_FOUND, "그런 역이 없다"),

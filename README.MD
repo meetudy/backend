@@ -8,6 +8,21 @@
 > Swagger UI/JSON 동작 확인. [API 명세](docs/api.md) 참고.
 > 아래 9월 1일 표의 PENDING 상태는 승인 전 기록이다. Git 초기화는 9월 2일 완료했다.
 
+모임 생성 `POST /api/rooms`와 조회 `GET /api/rooms/{code}`를 구현했다.
+참가자 입력·모임 기준 추천·확정 API는 다음 단계다. 로컬 개발의 `app.room.storage-ttl=1d`는
+기존 만료 필드용 임시값이다. 만료 차단·자동 삭제 기능은 기본 OFF로 준비했다. 운영 생성에는 별도 설정이 필요하다.
+
+만료 설정(기간은 팀 합의 후 설정):
+
+- `ROOM_STORAGE_TTL`: 생성 시 expires_at 계산 기간. 기존 행에는 소급 반영되지 않는다.
+- `ROOM_EXPIRATION_ENABLED`: 기본 false. true면 만료 조회를 410으로 차단한다.
+- `ROOM_CLEANUP_ENABLED`: 기본 false. true이면 차단 ON과 명시적 `ROOM_CLEANUP_RETENTION`이 필요하다.
+- `ROOM_CLEANUP_RETENTION`: 만료 이후 삭제까지 유예기간. 기본값 없음. 0은 즉시 삭제 대상이라는 뜻이다.
+- `ROOM_CLEANUP_CRON`: 기본 매시간 정각 검사, Asia/Seoul. 만료 기간과는 별개다.
+
+자동 삭제는 room과 그 참가자를 함께 삭제한다. 삭제 후에는 조회가 404다.
+개발용 임시 만료값을 검토하기 전에는 켜지 않는다. 향후 참가자 변경·추천·확정에도 같은 만료 검사를 연결해야 한다.
+
 장소 추천 최초 실행 시 V7 적용 후 역 연결을 한 번 생성한다:
 
 ```powershell

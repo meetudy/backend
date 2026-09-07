@@ -17,5 +17,8 @@ logging:
 # Expo Web은 localhost뿐 아니라 같은 Wi-Fi의 PC LAN 주소로 열릴 수 있다.
 # 이 넓은 허용 범위는 local 프로필에서만 적용하고, 운영은 정확한 HTTPS 주소만 환경변수로 넣는다.
 app:
+  room:
+    # expires_at NOT NULL을 채우는 개발용 임시값. 링크 수명 합의가 아니다. 차단/삭제 스위치는 기본 OFF 유지.
+    storage-ttl: ${ROOM_STORAGE_TTL:1d}
   cors:
     allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*],http://10.*:[*],http://172.16.*:[*],http://172.17.*:[*],http://172.18.*:[*],http://172.19.*:[*],http://172.20.*:[*],http://172.21.*:[*],http://172.22.*:[*],http://172.23.*:[*],http://172.24.*:[*],http://172.25.*:[*],http://172.26.*:[*],http://172.27.*:[*],http://172.28.*:[*],http://172.29.*:[*],http://172.30.*:[*],http://172.31.*:[*],http://192.168.*:[*]}

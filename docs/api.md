@@ -5,7 +5,7 @@
 Base URL — 로컬 `http://localhost:8080`
 Swagger — `/swagger-ui.html` · OpenAPI JSON — `/v3/api-docs`
 
-현재 `/v3/api-docs`에는 지하철·중간지점·장소 추천 API가 나타난다. Room·관리자 API는 아직 구현 전이며
+현재 `/v3/api-docs`에는 지하철·중간지점·장소 추천·모임 생성/조회 API가 나타난다. 나머지 Room·관리자 API는 구현 전이며
 이 문서의 🔶 표시는 설계 계약이다. 별도 SwaggerConfig 클래스 없이 SpringDoc 자동설정으로 UI와 JSON이 동작한다.
 
 ---
@@ -35,6 +35,9 @@ Swagger — `/swagger-ui.html` · OpenAPI JSON — `/v3/api-docs`
 | `INVALID_PARAMETER` | 400 | 요청 값이 올바르지 않다 |
 | `INTERNAL_ERROR` | 500 | 서버 내부 오류 |
 | `PLACE_PROVIDER_UNAVAILABLE` | 502 | 외부 장소 HTTP/연결 실패 또는 잘못된 좌표 응답 |
+| `ROOM_NOT_FOUND` | 404 | 모임을 찾을 수 없음 |
+| `ROOM_EXPIRED` | 410 | 만료 차단이 활성화된 상태에서 만료된 모임에 접근 |
+| `ROOM_CREATION_UNAVAILABLE` | 503 | 저장 기간 설정 누락·오류 또는 코드 충돌 재시도 소진 |
 
 *(room 관련 코드는 구현하며 추가한다 — `ROOM_NOT_FOUND`, `FORBIDDEN`, `NOT_ENOUGH_PARTICIPANTS` 등)*
 
@@ -218,7 +221,14 @@ GET  /api/rooms/{code}                결과 확인
 
 **역 이름이 URL 에 등장하지 않는다.** 참가자를 방에 저장하므로 이후 조회는 방 코드로만 한다.
 
-### 🔶 `POST /api/rooms`
+### ✅ `POST /api/rooms`
+
+제목은 공백만으로 구성할 수 없고 최대 100자다. 예상 인원은 필수이며 3명 이상으로 별도 상한은 없다.
+`scheduledAt`은 생략/null 가능하며, 지정할 때 UTC 오프셋을 포함한다. 서울 시간으로 변환해 저장한다.
+초대 코드는 현재 엔티티의 SecureRandom 10자리다. 코드 충돌만 새 트랜잭션으로 최대 3회 시도한다.
+로컬 `app.room.storage-ttl`은 개발용 임시 1일이다. 운영은 `ROOM_STORAGE_TTL` 또는 해당 속성이 필요하다.
+이 값은 기존 NOT NULL expires_at을 채우며, 팀의 링크 수명 합의가 아니다.
+만료 차단·자동 삭제는 구현했지만 각각 기본 OFF다. 활성화 전 기존 개발용 만료값도 검토해야 한다.
 
 ```jsonc
 // 요청
@@ -247,7 +257,12 @@ GET  /api/rooms/{code}                결과 확인
 > `hostToken` 은 **이 응답에서만 준다.** 이후 조회에서는 절대 내려보내지 않는다.
 > 저장 위치는 프론트가 정한다 (백엔드는 stateless).
 
-### 🔶 `GET /api/rooms/{code}`
+### ✅ `GET /api/rooms/{code}`
+
+없는 모임은 404. `app.room.expiration-enabled=true`이면 만료 시각 이상인 모임은 410.
+기본 OFF이며, 자동 삭제된 모임은 행이 없으므로 이후 404다.
+조회 응답 타입에는 hostToken 자체가 없다. 참가자 목록과 실제 개수를 DB에서 조회한다.
+생성/조회 응답의 시각은 서울 UTC 오프셋(+09:00)을 포함한다.
 
 ```jsonc
 {
