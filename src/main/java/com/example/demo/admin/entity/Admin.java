@@ -40,6 +40,19 @@ public class Admin {
     @Column(name = "admin_status", nullable = false, length = 20)
     private AdminStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private AdminRole role = AdminRole.REVIEWER;
+
+    public AdminRole getRole() { return role; }
+
+    /** API 호출자는 반드시 최고 관리자 권한을 먼저 검사해야 한다. */
+    public void changeRole(AdminRole role) {
+        if (role == null) throw new com.example.demo.common.exception.BusinessException(com.example.demo.common.exception.ErrorCode.INVALID_PARAMETER);
+        this.role = role;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -89,3 +102,4 @@ public class Admin {
         return passwordHash;
     }
 }
+

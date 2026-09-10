@@ -30,6 +30,8 @@ public class AdminAuthOpenApiConfig {
                 .addParametersItem(new HeaderParameter().name("X-CSRF-TOKEN").required(true).schema(new StringSchema()))
                 .responses(new ApiResponses().addApiResponse("200", new ApiResponse().description("성공: ApiResponse 봉투"))
                         .addApiResponse("401", new ApiResponse().description("관리자 인증 실패"))
+                        .addApiResponse("429", new ApiResponse().description("로그인 5회 실패로 15분 잠금. Retry-After 초"))
                         .addApiResponse("403", new ApiResponse().description("CSRF 또는 권한 오류")));
     }
 }
+

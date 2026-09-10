@@ -4,4 +4,9 @@ import com.example.demo.place.entity.PlaceSubmission;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /** 승인 전 제안 원본을 저장한다. 같은 카카오 ID의 대기 제안은 여러 건 허용한다. */
-public interface PlaceSubmissionRepository extends JpaRepository<PlaceSubmission, Long> {}
+public interface PlaceSubmissionRepository extends JpaRepository<PlaceSubmission, Long> {
+    /** 심사 트랜잭션이 끝날 때까지 같은 제안의 다른 심사를 대기시킨다. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select s from PlaceSubmission s where s.id = :id")
+    java.util.Optional<PlaceSubmission> findForReview(@org.springframework.data.repository.query.Param("id") Long id);
+}

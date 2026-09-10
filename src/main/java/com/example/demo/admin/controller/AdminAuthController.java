@@ -29,8 +29,9 @@ public class AdminAuthController {
     public ApiResponse<Me> me(Authentication authentication) {
         var admin = repository.findByLoginId(authentication.getName()).filter(a -> a.isActive())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ADMIN_UNAUTHORIZED));
-        return ApiResponse.ok(new Me(admin.getId(), admin.getLoginId(), admin.getDisplayName()));
+        return ApiResponse.ok(new Me(admin.getId(), admin.getLoginId(), admin.getDisplayName(), admin.getRole()));
     }
     public record Token(String headerName, String token) {}
-    public record Me(Long id, String loginId, String displayName) {}
+    public record Me(Long id, String loginId, String displayName, com.example.demo.admin.entity.AdminRole role) {}
 }
+

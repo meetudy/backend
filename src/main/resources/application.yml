@@ -39,6 +39,8 @@ spring:
   # V1 이 실행되지 않는다. 그러면 DB 상태를 마이그레이션만으로 재현할 수 없게 된다.
   # 빈 DB 에서 시작해 Flyway 가 V1 부터 직접 쌓게 둔다.
   flyway:
+    # 스키마 변경은 별도 dbMigrate로 실행하며 API에 DDL 권한을 주지 않는다.
+    enabled: false
     locations: classpath:db/migration
 
 # ── 지하철 엔진 ──
@@ -82,3 +84,5 @@ server:
         http-only: true
         same-site: lax
         secure: ${ADMIN_SESSION_COOKIE_SECURE:false}
+
+

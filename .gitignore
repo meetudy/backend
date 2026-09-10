@@ -68,3 +68,6 @@ __pycache__/
 /src/test/resources/place/awesome-cafe-seoul-verification.tsv
 /src/test/resources/place/awesome-cafe-top15-kakao-links.tsv
 # place/의 나머지 TSV 3개는 시드 회귀 테스트의 입력이므로 제외하지 않는다.
+
+.env.*
+

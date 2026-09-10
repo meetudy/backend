@@ -74,4 +74,33 @@ class AdminSessionTest {
         mvc.perform(post("/api/rooms")).andExpect(status().isNotFound()); // 이 테스트에는 RoomController가 없으나 보안은 통과한다.
         mvc.perform(get("/api/admin/auth/csrf")).andExpect(status().isOk()).andExpect(jsonPath("$.data.token").isNotEmpty());
     }
+    @Test void liveRoleChangesAndDefaultDeny() throws Exception {
+        var result = mvc.perform(post("/api/admin/auth/login").with(csrf())
+                .param("loginId", "operator").param("password", "test-password"))
+                .andExpect(status().isOk()).andReturn();
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        mvc.perform(get("/api/admin/operations/logs").session(session)).andExpect(status().isForbidden());
+        admin.changeRole(com.example.demo.admin.entity.AdminRole.OPERATOR);
+        mvc.perform(get("/api/admin/operations/logs").session(session)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/accounts").session(session)).andExpect(status().isForbidden());
+        admin.changeRole(com.example.demo.admin.entity.AdminRole.SUPER_ADMIN);
+        mvc.perform(get("/api/admin/accounts").session(session)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/admin/operations/execute").session(session).with(csrf())).andExpect(status().isForbidden());
+        admin.changeRole(com.example.demo.admin.entity.AdminRole.REVIEWER);
+        mvc.perform(get("/api/admin/accounts").session(session)).andExpect(status().isForbidden());
+        admin.disable();
+        mvc.perform(get("/api/admin/auth/me").session(session)).andExpect(status().isForbidden());
+        mvc.perform(get("/internal/secrets")).andExpect(status().isForbidden());
+    }
+    @Test void fiveFailuresReturn429AndBlockCorrectPassword() throws Exception {
+        when(repository.findByLoginId("lock-test")).thenReturn(Optional.of(Admin.create("lock-test", encoder.encode("correct"), "잠금 테스트")));
+        for(int i=0;i<4;i++) mvc.perform(post("/api/admin/auth/login").with(csrf())
+                .param("loginId", "lock-test").param("password", "wrong")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/auth/login").with(csrf()).param("loginId", "lock-test").param("password", "wrong"))
+                .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "900"));
+        mvc.perform(post("/api/admin/auth/login").with(csrf()).param("loginId", "lock-test").param("password", "correct"))
+                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.error.code").value("ADMIN_LOGIN_LOCKED"));
+    }
 }
+
+

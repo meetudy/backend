@@ -52,6 +52,12 @@ public class PlaceSubmissionSearchService {
     }
 
     public record Result(String query, int page, boolean hasNext, List<Candidate> places) {}
+    /**
+     * 프론트는 name 아래 roadAddress를 표시하고, 비어 있으면 address를 사용해 지점을 구분한다.
+     * 이 응답은 표시용이며 엔티티/로그/영속 작업 큐에 복사하지 않는다.
+     * 공공데이터와 요청 내 메모리 비교 후 즉시 폐기하는 범위는 허용 안내가 있다.
+     * 외부 검색 API 전송·응답 후 보관까지 허용된 것은 아니다. 근거: docs/kakao-public-data-policy-review-2026-09-10.md.
+     */
     public record Candidate(String kakaoPlaceId, String kakaoPlaceUrl, String name,
                             String roadAddress, String address, boolean registered, Long curatedPlaceId) {}
 }

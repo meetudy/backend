@@ -114,3 +114,41 @@ tasks.named('bootRun') {
 		}
 	}
 }
+
+// Flyway 전용 코드는 bootJar에 넣지 않고 서버와 별도 JVM으로 실행한다.
+sourceSets {
+    migration {
+        java.srcDir 'src/migration/java'
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('dbMigrate', JavaExec) {
+    group = 'database'
+    description = 'Run Flyway using .env.migration, without starting the API server'
+    dependsOn tasks.named('migrationClasses'), tasks.named('processResources')
+    classpath = sourceSets.migration.runtimeClasspath
+    mainClass = 'com.example.demo.migration.MigrationMain'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    doFirst {
+        def secrets = file('.env.migration')
+        if (!secrets.exists()) throw new GradleException('Missing .env.migration')
+        secrets.eachLine('UTF-8') { line ->
+            if (line && !line.startsWith('#') && line.contains('=')) {
+                def parts = line.split('=', 2)
+                environment parts[0].trim(), parts[1].trim()
+            }
+        }
+    }
+}
+
+// 부모 셸의 특권 자격증명도 API 프로세스에 전달하지 않는다.
+tasks.named('bootRun') {
+    doFirst {
+        environment = environment.findAll { key, value ->
+            !(key == 'MYSQL_ROOT_PASSWORD' || key.startsWith('MIGRATION_') || key.startsWith('SPRING_FLYWAY_'))
+        }
+    }
+}
+

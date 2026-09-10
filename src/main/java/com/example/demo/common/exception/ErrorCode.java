@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
  * 에러의 성질에 딸린 것이지 컨트롤러마다 정할 일이 아니기 때문이다.
  */
 public enum ErrorCode {
+    ADMIN_LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 실패가 누적되어 일시적으로 잠겼다. 잠시 후 다시 시도해 주세요"),
     ADMIN_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "관리자 인증이 필요하거나 로그인 정보가 올바르지 않다"),
     ADMIN_FORBIDDEN(HttpStatus.FORBIDDEN, "관리자 접근 권한 또는 CSRF 토큰을 확인해 주세요"),
     ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "모임을 찾을 수 없다"),
@@ -29,6 +30,7 @@ public enum ErrorCode {
     INVALID_PLACE_SUBMISSION(HttpStatus.BAD_REQUEST, "장소 제안 값이 올바르지 않다"),
 
     PLACE_ALREADY_REGISTERED(HttpStatus.CONFLICT, "이미 등록된 장소다. 시설 수정 제보를 이용해 주세요"),
+    PLACE_SUBMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "장소 제안을 찾을 수 없다"),
 
     /** 승인 또는 반려가 끝난 장소 제안을 다시 처리하려 했다. */
     PLACE_SUBMISSION_ALREADY_REVIEWED(HttpStatus.CONFLICT, "이미 처리된 장소 제안이다"),
@@ -59,3 +61,4 @@ public enum ErrorCode {
     public HttpStatus getStatus()         { return status; }
     public String getDefaultMessage()     { return defaultMessage; }
 }
+

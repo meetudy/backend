@@ -1,6 +1,6 @@
 # API 명세
 
-*2026-08-24 작성, 2026-09-07 장소 추천 구현 및 Swagger 검증 반영. 상태 표시: ✅ 구현됨 / 🔶 설계됨(미구현)*
+*2026-08-24 작성, 2026-09-10 관리자 역할·세션·5회 실패 잠금 및 Swagger 반영. 상태 표시: ✅ 구현됨 / 🔶 설계됨(미구현)*
 
 Base URL — 로컬 `http://localhost:8080`
 Swagger — `/swagger-ui.html` · OpenAPI JSON — `/v3/api-docs`
@@ -456,7 +456,7 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
 - `wifiHint`는 브랜드 기반 가능성으로 지점별 확인 시설이나 정렬 보너스로 쓰지 않는다.
 - 빈 결과는 200과 빈 배열. 없는 역은 404. 외부 HTTP/연결 실패·잘못된 좌표는 502이며 부분 성공을 반환하지 않는다.
 
-### 익명 신규 장소 제안·시설 제보·관리자 승인 API — 제안 접수 구현, 나머지 미구현
+### 익명 신규 장소 제안·시설 제보·관리자 승인 API — 제안 접수·장소 제안 반려 구현
 
 익명 사용자는 회원가입 없이 DB에 없는 새 카페와 알고 있는 시설값을 제안할 수 있다. 공개 요청에는
 `submitterType`, 상태, 검수자 필드를 받지 않으며 서버가 `submitterType=ANONYMOUS`와 `PENDING`을 정한다.
@@ -467,7 +467,7 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
 | `POST /api/places/{placeId}/facility-reports` | 기존 자체 장소의 익명 시설 수정 제보 |
 | `GET /api/admin/place-submissions?status=PENDING` | 관리자 신규 장소 대기 목록 |
 | `POST /api/admin/place-submissions/{id}/approve` | 신규 장소 생성 또는 기존 장소 병합 승인 |
-| `POST /api/admin/place-submissions/{id}/reject` | 신규 장소 제안 반려 |
+| `POST /api/admin/place-submissions/{id}/reject` | ✅ 신규 장소 제안 반려 |
 | `GET /api/admin/facility-reports?status=PENDING` | 관리자 시설 제보 대기 목록 |
 | `POST /api/admin/facility-reports/{id}/approve` | 기존 장소 시설값 반영 |
 | `POST /api/admin/facility-reports/{id}/reject` | 시설 제보 반려 |
@@ -494,7 +494,15 @@ wifiStatus·reservationStatus=AVAILABLE/UNAVAILABLE, sizeLevel=SMALL/MEDIUM/LARG
 기존 자체 장소에 카카오 ID가 없으면 동일 장소인지 판별할 수 없다. 이름만으로 추정 병합하지 않는다.
 승인과 접수가 동시에 실행되는 경우 향후 승인 처리에서 재확인·병합해야 한다.
 접수는 실제 카카오 장소의 존재나 사용자 시설값의 진실성을 인증하지 않는다.
-시설 수정 제보·관리자 API는 아직 미구현이다.
+시설 수정 제보·관리자 목록/승인 API는 아직 미구현이다.
+
+장소 제안 반려: `POST /api/admin/place-submissions/{id}/reject`, JSON `{"reason":"확인할 수 없는 시설 정보"}`.
+세션 로그인과 CSRF 토큰 필요. 모든 관리자 역할 허용. reason은 공백만 불가·최대 500자이며 저장 시 양끝 공백을 제거한다.
+200 ApiResponse.data는 `{"id":42,"status":"REJECTED"}`. 잘못된 입력 400 INVALID_PARAMETER,
+없는 제안 404 PLACE_SUBMISSION_NOT_FOUND, 이미 승인/반려된 제안 409 PLACE_SUBMISSION_ALREADY_REVIEWED.
+심사자는 세션 로그인 ID로 확인하며 요청 본문의 관리자 ID를 사용하지 않는다.
+PESSIMISTIC_WRITE 조회와 상태 변경을 한 트랜잭션에서 처리한다. 향후 승인도 같은 잠금 조회를 사용해야 한다.
+실제 DB 경합 검증은 아직이며, 서비스 단위 테스트는 DB 없이 권한·상태 전이·입력 경계를 검증한다.
 
 신규 장소 승인 요청은 선택적으로 `existingCuratedPlaceId`를 받을 수 있다. 값이 없으면 새
 `curated_place`를 만들고, 값이 있으면 관리자가 중복으로 판단한 기존 장소에 승인 시설값을 병합한다.
@@ -545,7 +553,7 @@ name, roadAddress, address(지번), registered, curatedPlaceId(미등록이면 n
 1. GET `/api/admin/auth/csrf`: data.headerName, data.token 반환. 세션 쿠키를 유지한다.
 2. POST `/api/admin/auth/login`: Content-Type `application/x-www-form-urlencoded`, loginId/password.
    1번에서 받은 헤더 이름으로 토큰을 전송한다. 성공200 data.authenticated=true, 실패401 ADMIN_UNAUTHORIZED.
-3. 로그인 후 csrf 재조회. GET `/api/admin/auth/me`: id/loginId/displayName 반환, 비로그인401.
+3. 로그인 후 csrf 재조회. GET `/api/admin/auth/me`: id/loginId/displayName/role 반환, 비로그인401.
 4. POST `/api/admin/auth/logout`: CSRF 헤더 필수, 성공200 data.authenticated=false, 세션 폐기.
 
 CSRF 누락/불일치403 ADMIN_FORBIDDEN. 로그인도 CSRF 검증한다. 비활성/없는 계정과 잘못된 비밀번호는 동일401.
@@ -559,3 +567,22 @@ CSRF 누락/불일치403 ADMIN_FORBIDDEN. 로그인도 CSRF 검증한다. 비활
 기본은 다른 origin 허용 없음. 일반 화면의 개발 origin 패턴으로 관리자 쿠키 접근을 허용하지 않는다.
 SameSite=Lax이므로 서로 다른 site에서의 쿠키 연동은 이 설정만으로 지원하지 않는다. 동일 site 배포를 전제한다.
 로그인·로그아웃은 보안 필터가 처리하며 Swagger에는 명시적으로 등록했다.
+
+## 2026-09-10 역할 권한 보완
+
+admin.role 컬럼(V10) 추가 승인·실제 적용 완료. REVIEWER/OPERATOR/SUPER_ADMIN, 기본 REVIEWER.
+me 응답에 role 포함. 보호 요청마다 DB 현재 역할/상태를 조회하며 미등록 경로/메서드는 기본 차단.
+관리자 예약 경로의 역할 행렬과 구현 여부: docs/admin-security-review-2026-09-10.md.
+일반 API도 명시된 경로만 공개하므로 새 API 구현 시 보안 허용 목록을 함께 수정해야 한다.
+
+### 관리자 로그인 실패 제한 (2026-09-10)
+
+같은 로그인 ID로 인증 5회 실패 시 5번째 응답부터 429 ADMIN_LOGIN_LOCKED, Retry-After(초).
+1~4회는401. 이후15분 동안 올바른 비밀번호도 거절한다. 차단된 요청은 잠금 연장 안 함.
+인증 성공 시 실패 횟수 초기화. 마지막 실패 후15분간 시도가 없어도 누적 횟수 만료.
+CSRF403·서버 내부 오류는 인증 실패 횟수에 포함하지 않는다. 없는 ID/비활성 계정도 같은 실패 규칙.
+단일 서버 메모리 저장이므로 재시작하면 해제되고 여러 서버 사이 공유되지 않는다.
+동시 요청 우회 방지를 위해 인증 시도를 직렬화한다. 최대10000개 ID, 만료된 항목 제거.
+ID 대소문자/공백/결합문자 차이는 같은 잠금 키로 정규화한다.
+계정 단위 잠금은 공격자가 타인의 로그인을 일시 차단하는 데 악용할 수도 있다.
+배포 전 IP/프록시 기반 요청량 제한을 함께 적용해야 하며, 이번 기능이 그 제한을 대체하지 않는다.

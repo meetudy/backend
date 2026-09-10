@@ -1,6 +1,6 @@
 // =============================================================
-// Midpoint Finder — V5 장소·시설 적용 물리 모델 (DBML)
-// 2026-09-01 갱신. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.
+// Midpoint Finder — V10 장소·시설·관리자 역할 물리 모델 (DBML)
+// 2026-09-10 갱신. V9 제안 이름/주소 NULL, V10 관리자 role 반영. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.
 //
 // ⚠ 팀 사후 검토는 남아 있다. 현재 V2의 place·station_collection은 신규 조회 코드 전환을 검증한 뒤 제거한다.
 // Mermaid 설명: erd.md / 논리 모델: erd-chen.drawio
@@ -194,11 +194,13 @@ Table admin {
   login_id      varchar(100) [not null, unique]
   password_hash varchar(255) [not null, note: '원문 저장 금지']
   display_name  varchar(50)  [not null]
+  role varchar(20) [not null, default: 'REVIEWER', note: 'REVIEWER / OPERATOR / SUPER_ADMIN; status와 별개']
   admin_status  varchar(20)  [not null, default: 'ACTIVE', note: 'ACTIVE / DISABLED']
   created_at    datetime     [not null]
   updated_at    datetime     [not null]
 
   checks {
+    `role IN ('REVIEWER', 'OPERATOR', 'SUPER_ADMIN')` [name: 'chk_admin_role']
     `admin_status IN ('ACTIVE', 'DISABLED')` [name: 'chk_admin_status']
   }
 
@@ -209,8 +211,8 @@ Table admin {
 
 Table place_submission {
   id                          bigint       [pk, increment]
-  submitted_name              varchar(100) [not null]
-  submitted_road_address      varchar(200) [not null]
+  submitted_name              varchar(100) [note: 'V9 NULL 허용. 공개 Kakao 제안은 저장하지 않음']
+  submitted_road_address      varchar(200) [note: 'V9 NULL 허용. 공개 Kakao 제안은 저장하지 않음']
   submitted_kakao_place_id    varchar(32)
   submitted_kakao_place_url   varchar(200)
   submitted_latitude          "decimal(10,7)"

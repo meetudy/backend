@@ -11,8 +11,8 @@ logging:
   level:
     # Hibernate 가 실제로 날린 SQL
     org.hibernate.SQL: debug
-    # ? 자리에 들어간 실제 파라미터 값. show-sql 만으로는 ? 로만 보인다.
-    org.hibernate.orm.jdbc.bind: trace
+    # 비밀번호 해시·hostToken 등 민감값 유출을 막기 위해 실제 바인딩 값은 기록하지 않는다.
+    org.hibernate.orm.jdbc.bind: off
 
 # Expo Web은 localhost뿐 아니라 같은 Wi-Fi의 PC LAN 주소로 열릴 수 있다.
 # 이 넓은 허용 범위는 local 프로필에서만 적용하고, 운영은 정확한 HTTPS 주소만 환경변수로 넣는다.
@@ -22,3 +22,4 @@ app:
     storage-ttl: ${ROOM_STORAGE_TTL:1d}
   cors:
     allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*],http://10.*:[*],http://172.16.*:[*],http://172.17.*:[*],http://172.18.*:[*],http://172.19.*:[*],http://172.20.*:[*],http://172.21.*:[*],http://172.22.*:[*],http://172.23.*:[*],http://172.24.*:[*],http://172.25.*:[*],http://172.26.*:[*],http://172.27.*:[*],http://172.28.*:[*],http://172.29.*:[*],http://172.30.*:[*],http://172.31.*:[*],http://192.168.*:[*]}
+

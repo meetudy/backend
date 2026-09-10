@@ -32,6 +32,9 @@ public class PlaceSubmissionService {
             throw new BusinessException(ErrorCode.PLACE_ALREADY_REGISTERED);
         }
         submissions.saveAndFlush(submission);
+        // TODO 자동 조회 연결: flush는 커밋이 아니다. 외부 API를 이 트랜잭션에서 기다리지 않는다.
+        // 카카오 응답을 영속 큐에 저장하지 않고 처리할 방법부터 확정한다.
+        // 현재는 보조 조회 기록 생성/조회 실행을 하지 않는다. 정책 범위는 관련 검토 문서 참고.
         return new Created(submission.getId(), submission.getStatus());
     }
 

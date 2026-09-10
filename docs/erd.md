@@ -1,8 +1,9 @@
-# 물리 ERD — V5 장소·시설 적용 모델
+# 물리 ERD — V10 장소·시설·관리자 역할 모델
 
-*2026-09-01 갱신. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.*
+*2026-09-10 갱신. V9 제안 NULL 허용과 V10 관리자 역할 반영. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.*
 
-> **구현 상태:** Flyway V5와 JPA 엔티티 매핑까지 적용한 물리 모델이다.
+> **구현 상태:** Flyway V10까지 실제 적용한 물리 모델이다.
+> **후속 V11:** 자동 조회 보조 테이블 SQL/엔티티 작성, DB 적용 전. [추가 모델과 구현 범위](place-submission-lookup-plan.md).
 > 현재 DB에는 V2의 `place`·`station_collection` 캐시 테이블이 아직 남아 있다.
 > V2 테이블은 신규 Repository·승인 흐름·조회 코드의 전환과 기존 행 수를 확인한 뒤 후속 마이그레이션에서 제거한다.
 
@@ -156,6 +157,7 @@ erDiagram
         varchar login_id UK
         varchar password_hash
         varchar display_name
+        varchar role "REVIEWER / OPERATOR / SUPER_ADMIN"
         varchar admin_status
         datetime created_at
         datetime updated_at
@@ -246,7 +248,7 @@ erDiagram
 DB에 없는 새 카페와 그 시설정보를 익명으로 제안하는 승인 전 원본이다.
 
 - 익명 제출자는 계정 FK 없이 `submitter_type = ANONYMOUS`로 기록한다.
-- 상호·도로명주소는 필수이며 시설값 다섯 개 중 하나 이상을 제출해야 한다.
+- V9부터 상호·도로명주소는 NULL 허용. 공개 제안은 카카오 ID·링크와 시설 최소 1개만 저장하고 이름·주소·좌표는 저장하지 않는다.
 - `SYSTEM` 제출은 `source_type`과 고정 근거 URL이 필수다.
 - 승인 시 새 `curated_place`를 만들거나 기존 중복 장소와 병합하고 `resolved_curated_place_id`를 남긴다.
 - 반려된 행도 삭제하지 않아 중복 제안과 관리자 판단을 보존한다.
@@ -254,9 +256,14 @@ DB에 없는 새 카페와 그 시설정보를 익명으로 제안하는 승인 
 
 ### `admin`
 
-일반 사용자 계정과 분리된 심사 전용 계정이다. 공개 가입은 없다.
+일반 사용자와 분리된 운영 계정이다. 공개 가입은 없다. role 기본값은 REVIEWER이며 OPERATOR/SUPER_ADMIN도 허용한다. status는 활성 여부, role은 허용 업무다.
+
+팀 역할 매핑: 백엔드(사용자) = SUPER_ADMIN, 프론트 = OPERATOR, 디자이너 = REVIEWER.
+세 등급 모두 승인·반려할 수 있고, 등급 차이는 운영·계정 관리 권한에 적용한다.
 
 - `login_id`는 UNIQUE다.
+- 권한 있는 관리자 한 명의 승인 또는 반려로 최종 처리한다. 2인 결재나 담당자 선점 속성은 두지 않는다.
+- 승인·반려 API 구현 시 PENDING에서 한 번만 최종 상태로 바뀌도록 트랜잭션에서 보장한다. 동시 검토 자체를 막는 정책은 아니다.
 - 비밀번호 원문은 저장하지 않고 `password_hash`만 저장한다.
 - 삭제 대신 `admin_status = 'DISABLED'`로 비활성화해 과거 심사 FK를 보존한다.
 
@@ -278,6 +285,7 @@ MySQL 컬럼은 확장 가능한 `VARCHAR`로 두되 DB CHECK와 애플리케이
 | `place_submission.source_type`, `facility_report.source_type` | `GITHUB`, `BLOG`, `OTHER`, NULL |
 | `facility_report.report_status` | `PENDING`, `APPROVED`, `REJECTED` |
 | `admin.admin_status` | `ACTIVE`, `DISABLED` |
+| `admin.role` | `REVIEWER`, `OPERATOR`, `SUPER_ADMIN` (NOT NULL, 기본 `REVIEWER`, `chk_admin_role`) |
 | `curated_place.power_level` | `UNKNOWN`, `NONE`, `FEW`, `MANY` |
 | `curated_place.seat_level` | `UNKNOWN`, `FEW`, `MEDIUM`, `MANY` |
 | `curated_place.wifi_status`, `reservation_status` | `UNKNOWN`, `AVAILABLE`, `UNAVAILABLE` |
@@ -331,3 +339,12 @@ MySQL 컬럼은 확장 가능한 `VARCHAR`로 두되 DB CHECK와 애플리케이
 5. V5 JPA 엔티티 `ddl-auto: validate`와 부팅 검증 ✅
 
 이미 적용된 V2~V6 파일은 수정하지 않는다.
+
+
+## V8~V10 현재 상태
+
+- V8: 기존 7곳 좌표 보완, 전체 좌표 37/39곳·역 연결 86건.
+- V9: place_submission 이름/주소 NULL 허용. 기존 시드 원문 유지.
+- V10: admin.role NOT NULL·기본 REVIEWER·세 값 CHECK. 기존 DISABLED 유지.
+- 세션과 5회 실패/15분 잠금은 서버 메모리이며 별도 테이블·컬럼 없음.
+- [역할/API 권한 및 RLS 판단](admin-security-review-2026-09-10.md). 승인·반려 API는 아직 미구현.
