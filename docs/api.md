@@ -456,14 +456,14 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
 - `wifiHint`는 브랜드 기반 가능성으로 지점별 확인 시설이나 정렬 보너스로 쓰지 않는다.
 - 빈 결과는 200과 빈 배열. 없는 역은 404. 외부 HTTP/연결 실패·잘못된 좌표는 502이며 부분 성공을 반환하지 않는다.
 
-### 익명 신규 장소 제안·시설 제보·관리자 승인 API — V5 목표, 미구현
+### 익명 신규 장소 제안·시설 제보·관리자 승인 API — 제안 접수 구현, 나머지 미구현
 
 익명 사용자는 회원가입 없이 DB에 없는 새 카페와 알고 있는 시설값을 제안할 수 있다. 공개 요청에는
 `submitterType`, 상태, 검수자 필드를 받지 않으며 서버가 `submitterType=ANONYMOUS`와 `PENDING`을 정한다.
 
 | API | 역할 |
 |---|---|
-| `POST /api/place-submissions` | 익명 신규 카페·부분 시설값 제안 |
+| `POST /api/place-submissions` | ✅ 익명 신규 카페·부분 시설값 제안 (201) |
 | `POST /api/places/{placeId}/facility-reports` | 기존 자체 장소의 익명 시설 수정 제보 |
 | `GET /api/admin/place-submissions?status=PENDING` | 관리자 신규 장소 대기 목록 |
 | `POST /api/admin/place-submissions/{id}/approve` | 신규 장소 생성 또는 기존 장소 병합 승인 |
@@ -472,9 +472,29 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
 | `POST /api/admin/facility-reports/{id}/approve` | 기존 장소 시설값 반영 |
 | `POST /api/admin/facility-reports/{id}/reject` | 시설 제보 반려 |
 
-`POST /api/place-submissions`는 상호·도로명주소와 시설값 하나 이상을 요구한다. 위도와 경도는 둘 다
-보내거나 둘 다 생략한다. 응답은 제출 ID와 `PENDING` 상태만 반환하며 익명 제출자용 수정·삭제 토큰은
-MVP에서 만들지 않는다.
+`POST /api/place-submissions`는 `kakaoPlaceId`, `kakaoPlaceUrl`과 시설값 최소 1개를 받는다.
+ID는 1~32자리 양의 정수 문자열이며 링크는 http(s)://place.map.kakao.com/{동일 ID}만 허용한다.
+링크는 서버가 HTTPS로 정규화한다. 이름·주소·좌표는 요청 DTO에 없고 저장하지 않는다.
+모르는 시설은 생략/null, `UNKNOWN` 문자열은 허용하지 않는다.
+
+```json
+{
+  "kakaoPlaceId": "123456",
+  "kakaoPlaceUrl": "https://place.map.kakao.com/123456",
+  "wifiStatus": "AVAILABLE"
+}
+```
+
+시설 선택값: powerLevel=NONE/FEW/MANY, seatLevel=FEW/MEDIUM/MANY,
+wifiStatus·reservationStatus=AVAILABLE/UNAVAILABLE, sizeLevel=SMALL/MEDIUM/LARGE.
+응답 data는 `{"id": 40, "status": "PENDING"}`. 익명 수정·삭제 토큰은 없다.
+잘못된 ID/링크·시설 미입력은 400 INVALID_PLACE_SUBMISSION, 잘못된 JSON/enum은 400 INVALID_PARAMETER.
+등록된 카카오 ID는 공개 상태와 무관하게 409 PLACE_ALREADY_REGISTERED.
+같은 ID의 승인 대기 제안은 여러 건 접수할 수 있다.
+기존 자체 장소에 카카오 ID가 없으면 동일 장소인지 판별할 수 없다. 이름만으로 추정 병합하지 않는다.
+승인과 접수가 동시에 실행되는 경우 향후 승인 처리에서 재확인·병합해야 한다.
+접수는 실제 카카오 장소의 존재나 사용자 시설값의 진실성을 인증하지 않는다.
+시설 수정 제보·관리자 API는 아직 미구현이다.
 
 신규 장소 승인 요청은 선택적으로 `existingCuratedPlaceId`를 받을 수 있다. 값이 없으면 새
 `curated_place`를 만들고, 값이 있으면 관리자가 중복으로 판단한 기존 장소에 승인 시설값을 병합한다.
@@ -502,3 +522,40 @@ MVP에서 만들지 않는다.
 | 투표 현황 실시간 반영 | 투표 제거에 따라 함께 제외 |
 | 교통수단 선택 | 대중교통 고정 (설문에서 자차 언급 0건) |
 | 모임 기록 · 스터디 그룹 저장 | MVP 이후 (3순위) |
+
+
+## 사용자 제안용 카페 검색 (구현)
+
+`GET /api/place-submissions/search?query=왕십리%20카페&page=1`
+
+검색어는 앞뒤 공백 제거 후 1~100자. page는 1~3, 기본 1. 페이지당 최대 15개 카페.
+응답 data: query, page, hasNext, places[]. places 항목은 kakaoPlaceId, kakaoPlaceUrl,
+name, roadAddress, address(지번), registered, curatedPlaceId(미등록이면 null).
+도로명주소가 비면 프론트는 지번주소를 표시한다. 3페이지에서는 hasNext=false.
+등록된 장소는 ID 기준으로 표시하며 공개 상태와 무관하다. ID 없는 자체 장소는 감지하지 못한다.
+등록 장소 상세/시설 수정 API는 아직 없으므로 curatedPlaceId 반환이 해당 화면 구현 완료를 뜻하지 않는다.
+이름·주소는 실시간 화면 표시 전용이며 저장하지 않는다. 선택 후 기존 POST에는 ID·링크·시설만 보낸다.
+검색 결과 없음은 200과 빈 places. 입력 오류 400 INVALID_PARAMETER, 외부 실패/10초 초과 502 PLACE_PROVIDER_UNAVAILABLE.
+800m는 역 주변 추천 규칙이므로 이 키워드 검색에는 적용하지 않는다. DB 쓰기 없음.
+
+## 관리자 세션 인증 (구현)
+
+관리자 영역만 stateless 원칙의 예외다. 일반 사용자 API는 세션 인증/CSRF를 요구하지 않는다.
+
+1. GET `/api/admin/auth/csrf`: data.headerName, data.token 반환. 세션 쿠키를 유지한다.
+2. POST `/api/admin/auth/login`: Content-Type `application/x-www-form-urlencoded`, loginId/password.
+   1번에서 받은 헤더 이름으로 토큰을 전송한다. 성공200 data.authenticated=true, 실패401 ADMIN_UNAUTHORIZED.
+3. 로그인 후 csrf 재조회. GET `/api/admin/auth/me`: id/loginId/displayName 반환, 비로그인401.
+4. POST `/api/admin/auth/logout`: CSRF 헤더 필수, 성공200 data.authenticated=false, 세션 폐기.
+
+CSRF 누락/불일치403 ADMIN_FORBIDDEN. 로그인도 CSRF 검증한다. 비활성/없는 계정과 잘못된 비밀번호는 동일401.
+로그인 성공 시 세션 ID 교체. 이미 로그인한 관리자가 비활성화되면 다음 보호 요청403.
+비밀번호는 BCrypt 해시만 사용한다. 공개 회원가입·운영계정 자동 생성은 제공하지 않는다.
+초기 시드 승인용 DISABLED 계정은 로그인할 수 없다. 실제 관리자 발급은 별도 운영 작업이다.
+
+서버 메모리 세션: 기본 미사용 30분, ADMIN_SESSION_TIMEOUT으로 조정. 재시작 시 로그아웃.
+쿠키 HttpOnly, SameSite=Lax, URL 세션 ID 사용 안 함. HTTPS 배포 시 ADMIN_SESSION_COOKIE_SECURE=true.
+다른 origin의 관리자 화면은 ADMIN_CORS_ALLOWED_ORIGINS에 정확한 origin을 쉼표로 지정하고 fetch credentials:include 사용.
+기본은 다른 origin 허용 없음. 일반 화면의 개발 origin 패턴으로 관리자 쿠키 접근을 허용하지 않는다.
+SameSite=Lax이므로 서로 다른 site에서의 쿠키 연동은 이 설정만으로 지원하지 않는다. 동일 site 배포를 전제한다.
+로그인·로그아웃은 보안 필터가 처리하며 Swagger에는 명시적으로 등록했다.

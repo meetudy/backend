@@ -33,10 +33,10 @@ public class PlaceSubmission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "submitted_name", nullable = false, length = 100)
+    @Column(name = "submitted_name", length = 100)
     private String submittedName;
 
-    @Column(name = "submitted_road_address", nullable = false, length = 200)
+    @Column(name = "submitted_road_address", length = 200)
     private String submittedRoadAddress;
 
     @Column(name = "submitted_kakao_place_id", length = 32)
@@ -119,6 +119,18 @@ public class PlaceSubmission {
     /** 공개 API에서 들어온 계정 없는 장소 제안. */
     public static Builder anonymous(String name, String roadAddress) {
         return new Builder(name, roadAddress, SubmitterType.ANONYMOUS);
+    }
+
+    /** 검색 결과의 이름·주소·좌표를 저장하지 않고, 허용된 ID·링크만 접수한다. */
+    public static Builder anonymousKakao(String placeId, String placeUrl) {
+        if (placeId == null || !placeId.matches("[1-9][0-9]{0,31}")
+                || !( ("https://place.map.kakao.com/" + placeId).equals(placeUrl)
+                    || ("http://place.map.kakao.com/" + placeId).equals(placeUrl))) {
+            throw invalid("카카오 장소 ID와 해당 장소의 상세 링크가 필요하다");
+        }
+        Builder builder = new Builder(null, null, SubmitterType.ANONYMOUS);
+        builder.kakaoOnly = true;
+        return builder.kakao(placeId, "https://place.map.kakao.com/" + placeId);
     }
 
     /** 프로젝트 구성원이 직접 확인한 장소 제안. */
@@ -215,6 +227,7 @@ public class PlaceSubmission {
     public static final class Builder {
 
         private final PlaceSubmission submission = new PlaceSubmission();
+        private boolean kakaoOnly;
 
         private Builder(String name, String roadAddress, SubmitterType submitterType) {
             submission.submittedName = name;
@@ -281,6 +294,7 @@ public class PlaceSubmission {
         }
 
         private void validateRequiredText() {
+            if (kakaoOnly) return;
             if (isBlank(submission.submittedName) || isBlank(submission.submittedRoadAddress)) {
                 throw invalid("상호와 도로명주소는 필수다");
             }

@@ -16,9 +16,12 @@ public class CorsConfig implements WebMvcConfigurer {
     };
 
     private final String[] allowedOriginPatterns;
+    private final String[] adminOrigins;
 
     public CorsConfig(
-            @Value("${app.cors.allowed-origin-patterns:}") String[] allowedOriginPatterns) {
+            @Value("${app.cors.allowed-origin-patterns:}") String[] allowedOriginPatterns,
+            @Value("${ADMIN_CORS_ALLOWED_ORIGINS:}") String[] adminOrigins) {
+        this.adminOrigins = Arrays.stream(adminOrigins).map(String::trim).filter(s -> !s.isEmpty()).toArray(String[]::new);
         this.allowedOriginPatterns = Arrays.stream(allowedOriginPatterns)
                 .map(String::trim)
                 .filter(pattern -> !pattern.isEmpty())
@@ -27,6 +30,9 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        // 관리자 쿠키는 명시한 출처에서만 허용한다. 일반 API의 넓은 개발 패턴을 공유하지 않는다.
+        registry.addMapping("/api/admin/**").allowedOrigins(adminOrigins)
+                .allowedMethods(ALLOWED_METHODS).allowedHeaders("*").allowCredentials(true).maxAge(3600);
         // 허용 출처가 없으면 매핑 자체를 만들지 않아 기본값인 cross-origin 거부 상태를 유지한다.
         // 운영 환경에서 환경변수를 빠뜨렸을 때 모든 출처가 열리는 것보다 안전하게 실패하도록 한 선택이다.
         if (allowedOriginPatterns.length == 0) {

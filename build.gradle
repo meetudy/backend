@@ -18,6 +18,9 @@ repositories {
 }
 
 dependencies {
+	// 관리자 세션 인증·비밀번호 해시·CSRF 처리를 표준 필터에 맡긴다.
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	testImplementation 'org.springframework.security:spring-security-test'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	// Boot 4 에서 WebClient 본체와 자동설정을 함께 가져오는 전용 스타터다.
 	// MVC 서버는 그대로 유지하고, 외부 Kakao REST API 호출에만 반응형 클라이언트를 쓴다.

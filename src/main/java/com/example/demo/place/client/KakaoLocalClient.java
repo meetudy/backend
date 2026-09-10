@@ -61,6 +61,7 @@ public class KakaoLocalClient {
                         .build())
                 .retrieve()
                 .bodyToMono(CategorySearchResponse.class)
+                .timeout(java.time.Duration.ofSeconds(10))
                 .block();
 
         if (response == null) {
@@ -86,6 +87,7 @@ public class KakaoLocalClient {
                         .build())
                 .retrieve()
                 .bodyToMono(CategorySearchResponse.class)
+                .timeout(java.time.Duration.ofSeconds(10))
                 .block();
 
         if (response == null) {
@@ -102,6 +104,15 @@ public class KakaoLocalClient {
      * 않으며, 상위 서비스가 이름·주소 일치 여부를 별도로 판정해야 한다.</p>
      */
     public CategorySearchResponse searchKeyword(String query, int page) {
+        return searchKeyword(query, page, false);
+    }
+
+    /** 사용자 제안용 카페 검색. 기존 시드 검수 검색은 업종 제한 없이 유지한다. */
+    public CategorySearchResponse searchCafeKeyword(String query, int page) {
+        return searchKeyword(query, page, true);
+    }
+
+    private CategorySearchResponse searchKeyword(String query, int page, boolean cafesOnly) {
         if (query == null || query.isBlank()) {
             throw new IllegalArgumentException("query must not be blank");
         }
@@ -111,11 +122,13 @@ public class KakaoLocalClient {
                 .uri(uriBuilder -> uriBuilder
                         .path(KEYWORD_SEARCH_PATH)
                         .queryParam("query", query)
+                        .queryParamIfPresent("category_group_code", cafesOnly ? java.util.Optional.of(CAFE_CATEGORY_CODE) : java.util.Optional.empty())
                         .queryParam("page", page)
                         .queryParam("size", PAGE_SIZE)
                         .build())
                 .retrieve()
                 .bodyToMono(CategorySearchResponse.class)
+                .timeout(java.time.Duration.ofSeconds(10))
                 .block();
 
         if (response == null) {

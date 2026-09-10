@@ -1,3 +1,9 @@
+> **관리자 인증:** 세션 로그인·로그아웃·CSRF·로그인 상태 조회 구현. 관리자 영역만 세션 사용. 실제 운영 계정 발급과 승인·반려 API는 후속 단계. [연동 명세](docs/api.md).
+
+> **사용자 제안 접수:** `POST /api/place-submissions` 구현·실제 DB/Swagger 검증 완료. 카카오 ID·링크와 시설 최소 1개를 받고 승인 대기로 저장한다. 제안용 검색 GET /api/place-submissions/search도 구현·실제 카카오 응답 검증 완료. 관리자 승인 API는 후속 단계다.
+
+> **2026-09-09 추가:** V8 좌표 보완 적용 완료. 승인 39곳 중 좌표 37곳, 역 연결 86건. 신규 5곳 추천 API 노출 검증. [검증 기록](docs/sbiz-coordinate-review-2026-09-08.md).
+
 # Midpoint Finder — Backend
 
 > **2026-09-07 갱신:** V7로 초기 후보 39곳 승인 완료, 자체 장소 ACTIVE 39곳(좌표 30곳).

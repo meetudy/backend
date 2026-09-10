@@ -71,3 +71,14 @@ app:
     cleanup-cron: ${ROOM_CLEANUP_CRON:0 0 * * * *}
   cors:
     allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:}
+
+# 관리자 세션은 서버 메모리에 보관한다. 배포 HTTPS에서는 ADMIN_SESSION_COOKIE_SECURE=true.
+server:
+  servlet:
+    session:
+      timeout: ${ADMIN_SESSION_TIMEOUT:30m}
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${ADMIN_SESSION_COOKIE_SECURE:false}

@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
  * 에러의 성질에 딸린 것이지 컨트롤러마다 정할 일이 아니기 때문이다.
  */
 public enum ErrorCode {
+    ADMIN_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "관리자 인증이 필요하거나 로그인 정보가 올바르지 않다"),
+    ADMIN_FORBIDDEN(HttpStatus.FORBIDDEN, "관리자 접근 권한 또는 CSRF 토큰을 확인해 주세요"),
     ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "모임을 찾을 수 없다"),
     ROOM_EXPIRED(HttpStatus.GONE, "만료된 모임이다"),
     ROOM_CREATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "모임을 생성할 수 없다"),
@@ -25,6 +27,8 @@ public enum ErrorCode {
 
     /** 장소 제안이 필수값·시설값·출처 규칙을 만족하지 않는다. */
     INVALID_PLACE_SUBMISSION(HttpStatus.BAD_REQUEST, "장소 제안 값이 올바르지 않다"),
+
+    PLACE_ALREADY_REGISTERED(HttpStatus.CONFLICT, "이미 등록된 장소다. 시설 수정 제보를 이용해 주세요"),
 
     /** 승인 또는 반려가 끝난 장소 제안을 다시 처리하려 했다. */
     PLACE_SUBMISSION_ALREADY_REVIEWED(HttpStatus.CONFLICT, "이미 처리된 장소 제안이다"),
