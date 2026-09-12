@@ -16,6 +16,11 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     Optional<Room> findByCode(String code);
 
+    /** 같은 모임의 인원 확인·저장을 직렬화한다. 트랜잭션이 끝날 때 잠금이 해제된다. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select r from Room r where r.code = :code")
+    Optional<Room> findByCodeForUpdate(@org.springframework.data.repository.query.Param("code") String code);
+
     boolean existsByCode(String code);
 
     /** 만료된 방 정리용. {@code expires_at} 이 NOT NULL 이라 빠지는 방이 없다. */

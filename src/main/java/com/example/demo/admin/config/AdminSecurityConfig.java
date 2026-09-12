@@ -86,7 +86,7 @@ public class AdminSecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/", "/ping", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",
                                 "/api/subway/stations", "/api/subway/distance", "/api/midpoints", "/api/rooms/{code}",
                                 "/api/stations/{stationName}/places", "/api/place-submissions/search").permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/rooms", "/api/place-submissions").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/rooms", "/api/place-submissions", "/api/rooms/{code}/participants").permitAll()
                         .anyRequest().denyAll()).build();
     }
 
