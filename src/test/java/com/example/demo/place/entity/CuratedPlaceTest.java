@@ -29,6 +29,8 @@ class CuratedPlaceTest {
         assertThat(place.getReservationStatus()).isEqualTo(AvailabilityStatus.UNKNOWN);
         assertThat(place.getSizeLevel()).isEqualTo(SizeLevel.UNKNOWN);
         assertThat(place.getBasicCheckedAt()).isEqualTo(checkedAt);
+        assertThat(place.getPlaceIdentity()).isNotNull();
+        assertThat(place.getKakaoPlaceId()).isNull();
 
         place.updateFacilities(
                 PowerLevel.MANY,

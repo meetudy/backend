@@ -33,6 +33,7 @@ public interface CuratedPlaceStationRepository
     @Query("""
             select link from CuratedPlaceStation link
             join fetch link.curatedPlace place
+            join fetch place.placeIdentity
             where link.id.stationName = :stationName
               and link.straightLineDistanceMeters <= 800
               and place.visibilityStatus = com.example.demo.place.entity.PlaceVisibilityStatus.ACTIVE

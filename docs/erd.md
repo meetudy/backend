@@ -1,9 +1,15 @@
-# 물리 ERD — V10 장소·시설·관리자 역할 모델
+> **2026-09-12 V13 적용:** 공통 장소 식별 테이블·JPA 조회 전환을 원본 DB에 적용하고 실제 검색/추천을 확인했다. 기존 API의 sourceId/curatedPlaceId 의미와 기존 카카오 ID 컬럼은 유지한다. 별점·사진 등 나머지 목표 구조는 아직 미구현이다. [검증 기록](place-identity-jpa-verification-2026-09-12.md).
+
+# 물리 ERD — V11 기반 공통 장소 식별 확장 설계
+
+> **2026-09-12:** 익명 별점 목표 반영. `place_rating`의 장소 ID+익명 식별값 복합 PK로 유일성을 보장하고 재평가는 점수만 수정한다. 평균·평가 수는 조회 집계다. Chen 7쪽에 반영. [세부 설계와 미정 항목](anonymous-rating-design-2026-09-12.md). 실제 DB/JPA V11 미변경.
+
+> **2026-09-11 설계 변경:** 아래 Mermaid/DBML은 place_identity 확장을 포함한 목표 구조다. 실제 DB/JPA는 V11 그대로이며 신규 마이그레이션은 아직 작성·적용하지 않았다. Chen 5쪽은 같은 확장 관계를 표현한다.
 
 *2026-09-10 갱신. V9 제안 NULL 허용과 V10 관리자 역할 반영. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.*
 
-> **구현 상태:** Flyway V10까지 실제 적용한 물리 모델이다.
-> **후속 V11:** 자동 조회 보조 테이블 SQL/엔티티 작성, DB 적용 전. [추가 모델과 구현 범위](place-submission-lookup-plan.md).
+> **구현 상태:** 2026-09-11 Flyway V11 실제 적용 및 JPA validate/부팅 완료.
+> 접수 커밋 → 제한 시간 공공데이터 비교 → 별도 결과 저장 연결 완료. 운영 지역 미설정 시 관리자 확인 대상으로 남긴다. [구현 범위](place-submission-lookup-plan.md).
 > 현재 DB에는 V2의 `place`·`station_collection` 캐시 테이블이 아직 남아 있다.
 > V2 테이블은 신규 Repository·승인 흐름·조회 코드의 전환과 기존 행 수를 확인한 뒤 후속 마이그레이션에서 제거한다.
 
@@ -19,6 +25,15 @@
 ---
 
 ## 1. 논리 모델을 물리 모델로 옮긴 결과
+
+### 2026-09-11 시안 반영 예정 범위
+
+도식은 V11 기반에 공통 장소·통합 제보·사진·익명 평가 목표 설계를 반영한다. [화면 계약](screen-contract-handoff-2026-09-11.md)의 세부 미정 항목과 실제 구현은 구분한다.
+
+- 목표 반영: 익명 평가 저장 구조, 제보 사진 연결 구조, 공개 설명·대화 가능 및 제보값, 장소 유형 확장, 예상 인원 상한 8 제약. 실제 DB 적용은 후속이다.
+- 추가하지 않음: 회원·개인 찜 테이블, 참여 방식 컬럼, 화면 정렬/필터 상태, 라이선스 화면 테이블.
+- 평균·편차는 계산값, 지도 좌표는 보유/조회 데이터에서 제공한다. 보행 경로 영속 저장 여부는 제공처 확인 전 확정하지 않는다.
+- 사진/평가가 외부·자체 장소를 연결하는 방식은 공통 장소 식별 설계가 먼저다. 확정 스냅샷 저장 범위의 코드/API와 설명 불일치는 후속 검토 항목이다.
 
 | 논리 개념 | 물리 표현 | 키 결정 |
 |---|---|---|
@@ -38,14 +53,46 @@
 
 ## 2. Mermaid ERD
 
+통합 제보·사진 목표 확장 포함. facility_report는 실제 DB에는 남아 있지만 목표 도식에서는 제거했다. [설계 및 이전 조건](submission-photo-design-2026-09-11.md).
+
 ```mermaid
 erDiagram
+    place_identity ||--o{ place_rating : "has anonymous ratings"
+    place_rating {
+        bigint place_identity_id PK,FK
+        char anonymous_identifier PK "UUID CHAR(36), Expo generated"
+        int score "CHECK 1 to 5, integer only"
+    }
+    place_identity ||--o{ place_submission : "receives"
+    place_submission ||--o{ place_submission_photo : "0 to 5 photos"
+    place_submission_photo {
+        bigint id PK
+        bigint submission_id FK
+        text storage_key
+        int display_order "1..5 unique per submission"
+    }
+    place_identity ||--o| curated_place : "has curated information"
+    place_identity {
+        bigint id PK
+        varchar kakao_place_id UK "nullable"
+    }
+    place_submission ||--o| place_submission_lookup : "lookup"
+    place_submission_lookup {
+        bigint submission_id PK,FK
+        varchar lookup_status
+        varchar public_place_id
+        varchar matched_name
+        varchar matched_road_address
+        decimal latitude
+        decimal longitude
+        char data_reference_month
+        datetime created_at
+        datetime updated_at
+    }
     room ||--o{ participant : "contains"
     curated_place ||--o{ curated_place_station : "shown near"
-    curated_place ||--o{ facility_report : "receives"
     curated_place o|--o{ place_submission : "resolves"
     admin o|--o{ place_submission : "reviews"
-    admin o|--o{ facility_report : "reviews"
     station_nodes ||--o{ station_edges : "from"
     station_nodes ||--o{ station_edges : "to"
 
@@ -79,12 +126,14 @@ erDiagram
     }
 
     curated_place {
+        varchar conversation_status "UNKNOWN AVAILABLE UNAVAILABLE"
+        text description "nullable"
         bigint id PK
+        bigint place_identity_id FK,UK
         varchar name
         varchar road_address
         varchar place_type
         varchar visibility_status
-        varchar kakao_place_id UK
         varchar kakao_place_url
         decimal latitude
         decimal longitude
@@ -107,6 +156,10 @@ erDiagram
     }
 
     place_submission {
+        varchar submitted_place_type "nullable CAFE STUDY_CAFE LIBRARY"
+        varchar conversation_status "nullable AVAILABLE UNAVAILABLE"
+        bigint place_identity_id FK
+        text submitted_description "nullable"
         bigint id PK
         varchar submitted_name
         varchar submitted_road_address
@@ -132,25 +185,6 @@ erDiagram
         datetime created_at
     }
 
-    facility_report {
-        bigint id PK
-        bigint curated_place_id FK
-        varchar submitter_type
-        varchar source_type
-        varchar report_status
-        datetime observed_at
-        varchar evidence_reference
-        varchar note
-        varchar power_level
-        varchar seat_level
-        varchar wifi_status
-        varchar reservation_status
-        varchar size_level
-        bigint reviewed_by_admin_id FK
-        datetime reviewed_at
-        varchar rejection_reason
-        datetime created_at
-    }
 
     admin {
         bigint id PK
@@ -190,6 +224,10 @@ erDiagram
 
 ### `room`
 
+2026-09-12 합의: 목표 DBML의 예상 인원 CHECK를 BETWEEN 3 AND 8로 변경했다. 실제 DB는 여전히 하한만 적용돼 있으며 후속 마이그레이션이 필요하다. 실제 참가자 수는 방 단위 동시성 제어와 서버 검증으로 보장하고 별도 카운터 컬럼은 추가하지 않는다.
+
+2026-09-11 화면 계약: 예상 인원은 3~8명이며 실제 참가자도 최대 8명이다. 현행 DB CHECK는 예상 인원 하한 3만 검사한다. 상한 마이그레이션은 아직 적용하지 않았으며 이 문서는 현행 물리 구조를 유지한다. 참가자 수 상한은 여러 행에 걸치므로 참가자 추가의 동시성 제어도 필요하다. 참여 방식과 저장 전 임시 입력을 위한 컬럼은 추가하지 않는다.
+
 모임의 수명과 확정 결과를 가진다. 확정 장소는 CURATED와 KAKAO_LIVE 중 어느 쪽도 될 수 있으므로
 특정 장소 테이블을 FK로 참조하지 않는다.
 
@@ -207,10 +245,13 @@ erDiagram
 
 ### `curated_place`
 
+목표 구조: place_type 허용값은 CAFE/STUDY_CAFE/LIBRARY로 확장한다. conversation_status는 UNKNOWN/AVAILABLE/UNAVAILABLE이며 기본 UNKNOWN이다. 제보에는 nullable submitted_place_type과 conversation_status를 추가하고 제출값만 승인 반영한다. 유형은 시설 개수에 포함하지 않으며 대화 가능/불가 하나만 제출해도 시설 최소 1개를 충족한다. DB/JPA 미적용이며 신규 장소 승인 시 유효한 유형 확보가 필요하다.
+
+목표 설계에서는 NOT NULL UNIQUE place_identity_id로 공통 장소를 참조한다. 공통 장소 하나에는 자체 장소가 0개 또는 1개이며, 자체 장소는 반드시 공통 장소 하나에 속한다. 기존 kakao_place_id는 place_identity로 이전하여 같은 값을 양쪽에서 관리하지 않는다. 실제 이전은 후속 마이그레이션과 코드 변경을 함께 수행한다.
+
 서비스가 직접 관리하는 장소 마스터이자 승인된 시설 현재값이다. Kakao 전체 응답 캐시가 아니다.
 
-- `kakao_place_id`와 `kakao_place_url`은 선택적 연결값이다.
-- `kakao_place_id`는 NULL 허용 UNIQUE다. MySQL은 NULL 여러 개를 허용한다.
+- `kakao_place_url`은 선택적 연결값이다. 카카오 ID는 목표 구조의 `place_identity.kakao_place_id`에서 NULL 허용 UNIQUE로 관리한다.
 - 시설 현재값 다섯 개는 `NOT NULL DEFAULT 'UNKNOWN'`이다.
 - `visibility_status`로 폐업·재검토 대상을 hard delete하지 않고 숨긴다.
 - 기본정보 출처와 확인일은 시설 제보 이력과 별도로 둔다.
@@ -227,7 +268,7 @@ erDiagram
 - 조회는 역 기준이므로 `(station_name, straight_line_distance_meters, curated_place_id)` 보조 인덱스가 필요하다.
 - 별도 `id`는 관계 자체에 독립 수명이나 참조자가 없으므로 만들지 않는다.
 
-### `facility_report`
+### `facility_report` — 현행 V11, 통합 이전 후 제거 예정
 
 익명 사용자·GDG·관리자 조사와 자동 수집 GitHub·블로그 근거에서 들어온 시설 수정 제보 원본이다. 한 장소에 여러 제보가 생기므로
 `curated_place_id`를 PK로 쓸 수 없고 독립 `id`가 필요하다.
@@ -307,7 +348,8 @@ MySQL 컬럼은 확장 가능한 `VARCHAR`로 두되 DB CHECK와 애플리케이
 |---|---|---|
 | `room` | `UNIQUE(code)`, `INDEX(expires_at)` | 초대 링크 식별, 만료 방 정리 |
 | `participant` | `UNIQUE(room_id, nickname)` | 방 안 닉네임 식별 + room 조회 leftmost prefix |
-| `curated_place` | `UNIQUE(kakao_place_id)`, `INDEX(visibility_status)` | 정확 중복 연결, 노출 장소 조회 |
+| `place_identity` | `UNIQUE(kakao_place_id)` | 선택적 외부 ID 유일성 |
+| `curated_place` | `UNIQUE(place_identity_id)`, `INDEX(visibility_status)` | 공통 식별자와 일대일 연결, 노출 장소 조회 |
 | `curated_place_station` | `PK(curated_place_id, station_name)` | 관계 중복 차단 |
 | `curated_place_station` | `INDEX(station_name, straight_line_distance_meters, curated_place_id)` | 역 기준 거리순 장소 조회 |
 | `place_submission` | `INDEX(submission_status, created_at)` | 관리자 신규 장소 대기 목록 |
@@ -347,4 +389,4 @@ MySQL 컬럼은 확장 가능한 `VARCHAR`로 두되 DB CHECK와 애플리케이
 - V9: place_submission 이름/주소 NULL 허용. 기존 시드 원문 유지.
 - V10: admin.role NOT NULL·기본 REVIEWER·세 값 CHECK. 기존 DISABLED 유지.
 - 세션과 5회 실패/15분 잠금은 서버 메모리이며 별도 테이블·컬럼 없음.
-- [역할/API 권한 및 RLS 판단](admin-security-review-2026-09-10.md). 승인·반려 API는 아직 미구현.
+- [역할/API 권한 및 RLS 판단](admin-security-review-2026-09-10.md). 반려 API는 구현됐으며 승인 API는 아직 미구현.

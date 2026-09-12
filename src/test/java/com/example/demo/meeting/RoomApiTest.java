@@ -36,7 +36,7 @@ class RoomApiTest {
             when(rooms.findByCode(room.getCode())).thenReturn(Optional.of(room));
             return room;
         });
-        var created = service.create(new RoomService.CreateRequest("모임", 9,
+        var created = service.create(new RoomService.CreateRequest("모임", 8,
                 OffsetDateTime.parse("2026-10-01T07:00:00Z")));
         assertThat(created.scheduledAt()).isEqualTo(OffsetDateTime.parse("2026-10-01T16:00:00+09:00"));
         assertThat(created.hostToken()).isNotBlank();
@@ -52,6 +52,26 @@ class RoomApiTest {
                         .content("{\"title\":\"모임\",\"expectedParticipantCount\":2}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/rooms/absent")).andExpect(status().isNotFound());
+    }
+
+    @Test void expectedCountBoundariesReturnCreatedOrInvalidParameter() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(new RoomController(service()))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        when(rooms.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        for (int count : new int[]{3, 8}) {
+            mvc.perform(post("/api/rooms").contentType("application/json")
+                            .content("{\"title\":\"모임\",\"expectedParticipantCount\":" + count + "}"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.expectedParticipantCount").value(count));
+        }
+        clearInvocations(rooms);
+        for (int count : new int[]{2, 9}) {
+            mvc.perform(post("/api/rooms").contentType("application/json")
+                            .content("{\"title\":\"모임\",\"expectedParticipantCount\":" + count + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("INVALID_PARAMETER"));
+        }
+        verifyNoInteractions(rooms);
     }
 
     @Test void rejectsMissingTitleAndCountBeforeSaving() {

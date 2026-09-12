@@ -4,6 +4,10 @@ import com.example.demo.common.exception.BusinessException;
 import com.example.demo.place.entity.*;
 import com.example.demo.place.repository.*;
 import com.example.demo.place.service.PlaceSubmissionService;
+import com.example.demo.place.service.PlaceSubmissionLookupService;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.*;
@@ -13,7 +17,30 @@ import static org.mockito.Mockito.*;
 class PlaceSubmissionServiceTest {
     final PlaceSubmissionRepository submissions = mock(PlaceSubmissionRepository.class);
     final CuratedPlaceRepository places = mock(CuratedPlaceRepository.class);
-    final PlaceSubmissionService service = new PlaceSubmissionService(submissions, places);
+    final PlaceSubmissionLookupRepository lookups = mock(PlaceSubmissionLookupRepository.class);
+    final PlaceSubmissionLookupService lookupService = mock(PlaceSubmissionLookupService.class);
+    final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
+    final PlaceSubmissionService service = new PlaceSubmissionService(submissions, places, lookups, lookupService, transactions);
+
+    PlaceSubmissionServiceTest() {
+        when(transactions.getTransaction(any(TransactionDefinition.class))).thenAnswer(invocation -> new SimpleTransactionStatus());
+    }
+
+    @Test void lookupRunsAfterCommitAndItsFailureDoesNotFailReceipt() {
+        doThrow(new IllegalStateException("provider unavailable")).when(lookupService).process(any(), any());
+        assertEquals(ReviewStatus.PENDING, service.submit(request("https://place.map.kakao.com/123", ReportedAvailabilityStatus.AVAILABLE)).status());
+        var order = inOrder(submissions, lookups, transactions, lookupService);
+        order.verify(submissions).saveAndFlush(any());
+        order.verify(lookups).saveAndFlush(any());
+        order.verify(transactions).commit(any());
+        order.verify(lookupService).process(any(), any());
+    }
+
+    @Test void receiptCommitFailureDoesNotStartLookup() {
+        doThrow(new IllegalStateException("commit failed")).when(transactions).commit(any());
+        assertThrows(IllegalStateException.class, () -> service.submit(request("https://place.map.kakao.com/123", ReportedAvailabilityStatus.AVAILABLE)));
+        verifyNoInteractions(lookupService);
+    }
 
     PlaceSubmissionService.Request request(String link, ReportedAvailabilityStatus wifi) {
         return new PlaceSubmissionService.Request("123", link, null, null, wifi, null, null);

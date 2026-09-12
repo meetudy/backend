@@ -8,6 +8,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.CascadeType;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,9 +45,10 @@ public class CuratedPlace {
     @Column(name = "visibility_status", nullable = false, length = 20)
     private PlaceVisibilityStatus visibilityStatus;
 
-    /** Kakao 전체 응답은 저장하지 않고, 중복 연결용 ID와 상세 링크만 선택적으로 보관한다. */
-    @Column(name = "kakao_place_id", length = 32, unique = true)
-    private String kakaoPlaceId;
+    /** 필요한 조회에서 함께 읽는다. 장소 삭제가 공유 식별자 삭제로 전파되면 안 된다. */
+    @OneToOne(fetch = FetchType.LAZY, optional = false, cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "place_identity_id", nullable = false, unique = true)
+    private PlaceIdentity placeIdentity;
 
     @Column(name = "kakao_place_url", length = 200)
     private String kakaoPlaceUrl;
@@ -110,6 +115,7 @@ public class CuratedPlace {
         LocalDateTime now = LocalDateTime.now();
 
         CuratedPlace place = new CuratedPlace();
+        place.placeIdentity = PlaceIdentity.local();
         place.name = name;
         place.roadAddress = roadAddress;
         place.placeType = PlaceType.CAFE;
@@ -181,7 +187,8 @@ public class CuratedPlace {
     public String getRoadAddress()                     { return roadAddress; }
     public PlaceType getPlaceType()                    { return placeType; }
     public PlaceVisibilityStatus getVisibilityStatus() { return visibilityStatus; }
-    public String getKakaoPlaceId()                    { return kakaoPlaceId; }
+    public PlaceIdentity getPlaceIdentity()            { return placeIdentity; }
+    public String getKakaoPlaceId()                    { return placeIdentity.getKakaoPlaceId(); }
     public String getKakaoPlaceUrl()                   { return kakaoPlaceUrl; }
     public BigDecimal getLatitude()                    { return latitude; }
     public BigDecimal getLongitude()                   { return longitude; }

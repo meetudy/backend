@@ -1,4 +1,7 @@
 // =============================================================
+// 2026-09-12 목표: 공통 장소·통합 제보·사진·익명 평가·추가 시설. 실제 DB/JPA V11 미변경.
+// 공통 식별 확장 목표 정의. 실제 DB는 V11, 회원/개인 찜 테이블은 추가하지 않음.
+// 상세: screen-contract-handoff-2026-09-11.md, erd.md의 시안 반영 예정 범위.
 // Midpoint Finder — V10 장소·시설·관리자 역할 물리 모델 (DBML)
 // 2026-09-10 갱신. V9 제안 이름/주소 NULL, V10 관리자 role 반영. 후보 장소 생명주기와 역 직선거리 저장안을 Flyway V5와 JPA 엔티티에 적용했다.
 //
@@ -57,7 +60,7 @@ Table room {
   id                         bigint       [pk, increment]
   code                       varchar(16)  [not null, unique, note: '추측 불가한 초대 코드']
   title                      varchar(100) [not null]
-  expected_participant_count int          [not null, note: '3 이상']
+  expected_participant_count int          [not null, note: 'CHECK 3~8명. V12 실제 DB 적용 완료']
   scheduled_at               datetime     [note: '표시·공유용. 계산에는 사용하지 않음']
   host_token                 char(36)     [not null, note: '방장 변경 권한']
   status                     varchar(20)  [not null, default: 'OPEN', note: 'OPEN / CONFIRMED']
@@ -80,7 +83,7 @@ Table room {
   }
 
   checks {
-    `expected_participant_count >= 3` [name: 'chk_room_expected_participant_count']
+    `expected_participant_count BETWEEN 3 AND 8` [name: 'chk_room_expected_participant_count']
     `status IN ('OPEN', 'CONFIRMED')` [name: 'chk_room_status']
     `confirmed_place_source IS NULL OR confirmed_place_source IN ('CURATED', 'KAKAO_LIVE')` [name: 'chk_room_place_source']
     `(confirmed_place_latitude IS NULL AND confirmed_place_longitude IS NULL) OR (confirmed_place_latitude IS NOT NULL AND confirmed_place_longitude IS NOT NULL)` [name: 'chk_room_place_coordinates']
@@ -117,13 +120,15 @@ Ref: participant.room_id > room.id [delete: cascade]
 // -------------------------------------------------------------
 
 Table curated_place {
+  conversation_status varchar(20) [not null, default: 'UNKNOWN', note: 'UNKNOWN / AVAILABLE / UNAVAILABLE']
+  description text [note: '목표: 승인된 공개 설명. NULL 가능, 길이 상한 후속']
+  place_identity_id      bigint       [not null, unique, note: '목표 설계: 공통 장소 식별 FK. DB 미적용']
   id                     bigint       [pk, increment]
   name                   varchar(100) [not null]
   road_address           varchar(200)
   place_type             varchar(30)  [not null]
   visibility_status      varchar(20)  [not null, default: 'REVIEW_REQUIRED', note: 'ACTIVE / REVIEW_REQUIRED / HIDDEN']
 
-  kakao_place_id         varchar(32)  [unique, note: '선택적 중복 연결값']
   kakao_place_url        varchar(200) [note: '선택적 Kakao 랜딩 URL']
   latitude               "decimal(10,7)"
   longitude              "decimal(10,7)"
@@ -145,7 +150,8 @@ Table curated_place {
   }
 
   checks {
-    `place_type IN ('CAFE')` [name: 'chk_curated_place_type']
+    `place_type IN ('CAFE', 'STUDY_CAFE', 'LIBRARY')` [name: 'chk_curated_place_type']
+    `conversation_status IN ('UNKNOWN', 'AVAILABLE', 'UNAVAILABLE')` [name: 'chk_curated_place_conversation']
     `visibility_status IN ('ACTIVE', 'REVIEW_REQUIRED', 'HIDDEN')` [name: 'chk_curated_place_visibility']
     `power_level IN ('UNKNOWN', 'NONE', 'FEW', 'MANY')` [name: 'chk_curated_place_power']
     `seat_level IN ('UNKNOWN', 'FEW', 'MEDIUM', 'MANY')` [name: 'chk_curated_place_seat']
@@ -161,6 +167,29 @@ Table curated_place {
   Kakao 전체 응답 캐시가 아니다. 폐업·검토 대상은 hard delete 대신 상태로 숨긴다.
   '''
 }
+
+// 2026-09-11 목표 설계. 현행 V11에는 없으며 마이그레이션/JPA 미적용.
+Table place_identity {
+  id bigint [pk, increment]
+  kakao_place_id varchar(32) [unique, note: '선택적 외부 연결 ID. NULL 가능. 카카오 기본정보는 저장하지 않음']
+  Note: '공통 장소 식별자. 외부 검색 전체를 적재하지 않고 제보/평가 등 저장 필요 시 생성한다. 존재 자체는 승인/영업 확인이 아니다.'
+}
+
+Table place_rating {
+  place_identity_id bigint [not null]
+  anonymous_identifier char(36) [not null, note: 'Expo 프론트가 안전한 난수 UUID 생성·기기 보관. 서버 UUID 검증·정규화']
+  score int [not null, note: '정수 1~5점. API도 정수·범위 검사']
+  indexes {
+    (place_identity_id, anonymous_identifier) [pk]
+  }
+  checks {
+    `score BETWEEN 1 AND 5` [name: 'chk_place_rating_score']
+  }
+  Note: '목표·DB 미적용. 복합 PK로 장소별 익명 평가 하나 보장. 재평가는 점수 수정, AVG/COUNT 조회 집계. 식별값 초기화 시 새 평가 가능, 동일인 보장 아님.'
+}
+Ref: place_rating.place_identity_id > place_identity.id [delete: restrict]
+
+Ref: curated_place.place_identity_id > place_identity.id [delete: restrict]
 
 Table curated_place_station {
   curated_place_id              bigint      [not null]
@@ -210,6 +239,10 @@ Table admin {
 }
 
 Table place_submission {
+  submitted_place_type varchar(30) [note: 'CAFE / STUDY_CAFE / LIBRARY. NULL은 미입력·기존값 유지']
+  conversation_status varchar(20) [note: 'AVAILABLE / UNAVAILABLE. NULL은 미입력']
+  place_identity_id bigint [not null, note: '목표: 신규/기존 제보 공통 대상']
+  submitted_description text [note: '사용자 설명. 미입력은 기존 공개 설명 유지']
   id                          bigint       [pk, increment]
   submitted_name              varchar(100) [note: 'V9 NULL 허용. 공개 Kakao 제안은 저장하지 않음']
   submitted_road_address      varchar(200) [note: 'V9 NULL 허용. 공개 Kakao 제안은 저장하지 않음']
@@ -244,7 +277,9 @@ Table place_submission {
   }
 
   checks {
-    `power_level IS NOT NULL OR seat_level IS NOT NULL OR wifi_status IS NOT NULL OR reservation_status IS NOT NULL OR size_level IS NOT NULL` [name: 'chk_place_submission_has_value']
+    `power_level IS NOT NULL OR seat_level IS NOT NULL OR wifi_status IS NOT NULL OR reservation_status IS NOT NULL OR size_level IS NOT NULL OR conversation_status IS NOT NULL` [name: 'chk_place_submission_has_value']
+    `submitted_place_type IS NULL OR submitted_place_type IN ('CAFE', 'STUDY_CAFE', 'LIBRARY')` [name: 'chk_place_submission_type']
+    `conversation_status IS NULL OR conversation_status IN ('AVAILABLE', 'UNAVAILABLE')` [name: 'chk_place_submission_conversation']
     `submitter_type IN ('ANONYMOUS', 'GDG', 'ADMIN', 'SYSTEM')` [name: 'chk_place_submission_submitter_type']
     `source_type IS NULL OR source_type IN ('GITHUB', 'BLOG', 'OTHER')` [name: 'chk_place_submission_source_type']
     `submitter_type <> 'SYSTEM' OR (source_type IS NOT NULL AND evidence_reference IS NOT NULL)` [name: 'chk_place_submission_system_source']
@@ -267,62 +302,25 @@ Table place_submission {
 }
 
 Ref: place_submission.resolved_curated_place_id > curated_place.id [delete: restrict]
+Ref: place_submission.place_identity_id > place_identity.id [delete: restrict]
+
+Table place_submission_photo {
+  id bigint [pk, increment]
+  submission_id bigint [not null]
+  storage_key text [not null, note: '파일 저장소 키. 길이/형식은 후속 확정']
+  display_order int [not null]
+  indexes {
+    (submission_id, display_order) [unique]
+  }
+  checks {
+    `display_order BETWEEN 1 AND 5` [name: 'chk_submission_photo_order']
+  }
+  Note: '목표·DB 미적용. 제보 승인 상태에 따라 공개. 승인순 누적, 제보 내 표시순. 첫 사진이 대표.'
+}
+Ref: place_submission_photo.submission_id > place_submission.id [delete: restrict]
 Ref: place_submission.reviewed_by_admin_id      > admin.id         [delete: restrict]
 
-Table facility_report {
-  id                       bigint       [pk, increment]
-  curated_place_id         bigint       [not null]
-  submitter_type           varchar(20)  [not null, note: 'ANONYMOUS / GDG / ADMIN / SYSTEM']
-  source_type              varchar(20)  [note: 'GITHUB / BLOG / OTHER. 직접 제보는 NULL']
-  report_status            varchar(20)  [not null, default: 'PENDING', note: 'PENDING / APPROVED / REJECTED']
-  observed_at              datetime     [note: '실제 관찰일. 모르면 NULL']
-  evidence_reference       varchar(500) [note: '공식 URL·고정 커밋 URL 등. 선택']
-  note                     varchar(500) [note: '리뷰 원문 복사 금지']
-
-  power_level              varchar(20)  [note: 'NULL = 이 제보가 답하지 않음']
-  seat_level               varchar(20)  [note: 'NULL = 이 제보가 답하지 않음']
-  wifi_status              varchar(20)  [note: 'NULL = 이 제보가 답하지 않음']
-  reservation_status       varchar(20)  [note: 'NULL = 이 제보가 답하지 않음']
-  size_level               varchar(20)  [note: 'NULL = 이 제보가 답하지 않음']
-
-  reviewed_by_admin_id     bigint
-  reviewed_at              datetime
-  rejection_reason         varchar(500)
-  created_at               datetime     [not null]
-
-  indexes {
-    (curated_place_id, created_at) [name: 'idx_facility_report_place']
-    (report_status, created_at) [name: 'idx_facility_report_pending']
-  }
-
-  checks {
-    `power_level IS NOT NULL OR seat_level IS NOT NULL OR wifi_status IS NOT NULL OR reservation_status IS NOT NULL OR size_level IS NOT NULL` [name: 'chk_facility_report_has_value']
-    `submitter_type IN ('ANONYMOUS', 'GDG', 'ADMIN', 'SYSTEM')` [name: 'chk_facility_report_submitter_type']
-    `source_type IS NULL OR source_type IN ('GITHUB', 'BLOG', 'OTHER')` [name: 'chk_facility_report_source_type']
-    `submitter_type <> 'SYSTEM' OR (source_type IS NOT NULL AND evidence_reference IS NOT NULL)` [name: 'chk_facility_report_system_source']
-    `source_type IS NULL OR evidence_reference IS NOT NULL` [name: 'chk_facility_report_source_reference']
-    `report_status IN ('PENDING', 'APPROVED', 'REJECTED')` [name: 'chk_facility_report_status']
-    `power_level IS NULL OR power_level IN ('NONE', 'FEW', 'MANY')` [name: 'chk_facility_report_power']
-    `seat_level IS NULL OR seat_level IN ('FEW', 'MEDIUM', 'MANY')` [name: 'chk_facility_report_seat']
-    `wifi_status IS NULL OR wifi_status IN ('AVAILABLE', 'UNAVAILABLE')` [name: 'chk_facility_report_wifi']
-    `reservation_status IS NULL OR reservation_status IN ('AVAILABLE', 'UNAVAILABLE')` [name: 'chk_facility_report_reservation']
-    `size_level IS NULL OR size_level IN ('SMALL', 'MEDIUM', 'LARGE')` [name: 'chk_facility_report_size']
-    `(report_status = 'PENDING' AND reviewed_by_admin_id IS NULL AND reviewed_at IS NULL AND rejection_reason IS NULL) OR (report_status = 'APPROVED' AND reviewed_by_admin_id IS NOT NULL AND reviewed_at IS NOT NULL AND rejection_reason IS NULL) OR (report_status = 'REJECTED' AND reviewed_by_admin_id IS NOT NULL AND reviewed_at IS NOT NULL AND rejection_reason IS NOT NULL)` [name: 'chk_facility_report_review_state']
-  }
-
-  Note: '''
-  시설 제보 원본. 부분 입력을 허용한다.
-
-  승인 시 NULL이 아닌 항목만 curated_place의 현재값에 병합한다.
-  submitter_type은 입력 경로, source_type은 자동 수집의 원출처다.
-  관찰일은 observed_at, DB 적재일은 created_at으로 구분하며 collected_at은 두지 않는다.
-  PENDING 동안 reviewed_by_admin_id와 reviewed_at은 NULL이다.
-  현재는 최종 심사 한 번만 저장하며, 재심사 이력이 필요해질 때 review_action을 추가한다.
-  '''
-}
-
-Ref: facility_report.curated_place_id     > curated_place.id [delete: restrict]
-Ref: facility_report.reviewed_by_admin_id > admin.id         [delete: restrict]
+// facility_report는 목표 구조에서 통합 제거. 실제 DB 이전 전 삭제 금지.
 
 
 // -------------------------------------------------------------
@@ -360,12 +358,36 @@ TableGroup "모임" {
 }
 
 TableGroup "자체 장소" {
+  place_submission_lookup
   place_submission
   curated_place
   curated_place_station
 }
 
+// V11: 2026-09-11 실제 적용. 공공데이터 후보이며 관리자 승인을 대체하지 않는다.
+Table place_submission_lookup {
+  submission_id bigint [pk, not null]
+  lookup_status varchar(20) [not null]
+  public_place_id varchar(50)
+  matched_name varchar(200)
+  matched_road_address varchar(300)
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+  data_reference_month char(6)
+  created_at datetime [not null]
+  updated_at datetime [not null]
+  indexes {
+    (lookup_status, updated_at) [name: 'idx_submission_lookup_work']
+  }
+  checks {
+    `lookup_status IN ('WAITING', 'PROCESSING', 'MATCHED', 'NEEDS_REVIEW', 'FAILED')` [name: 'chk_submission_lookup_status']
+    `(lookup_status = 'MATCHED' AND public_place_id IS NOT NULL AND matched_name IS NOT NULL AND matched_road_address IS NOT NULL AND latitude IS NOT NULL AND longitude IS NOT NULL AND data_reference_month IS NOT NULL) OR (lookup_status <> 'MATCHED' AND public_place_id IS NULL AND matched_name IS NULL AND matched_road_address IS NULL AND latitude IS NULL AND longitude IS NULL AND data_reference_month IS NULL)` [name: 'chk_submission_lookup_result']
+    `(latitude IS NULL AND longitude IS NULL) OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)` [name: 'chk_submission_lookup_coordinates']
+  }
+}
+Ref: place_submission.id - place_submission_lookup.submission_id [delete: cascade]
+
 TableGroup "제안·제보 승인" {
-  facility_report
+  place_submission_photo
   admin
 }

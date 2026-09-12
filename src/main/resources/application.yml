@@ -24,8 +24,7 @@ spring:
     hibernate:
       # validate : 엔티티와 테이블이 안 맞으면 부팅 실패. 스키마는 Flyway 가 만들고
       #            Hibernate 는 "내 엔티티랑 맞나"만 확인한다. 역할이 겹치지 않는다.
-      # 실행 순서는 Spring Boot 가 보장한다 — Flyway 마이그레이션이 끝난 뒤
-      # EntityManagerFactory 가 만들어진다. 반대였다면 validate 가 항상 실패했을 것.
+      # 현재 Flyway 자동 실행은 OFF다. 별도 dbMigrate를 완료한 뒤 API를 시작해야 한다.
       ddl-auto: validate
     # 영속성 컨텍스트를 뷰 렌더링까지 열어두는 기능. 켜두면 DB 커넥션을
     # 요청이 끝날 때까지 붙들고 있어서 동시성이 나빠진다. REST 전용이라 끈다.
@@ -84,5 +83,12 @@ server:
         http-only: true
         same-site: lax
         secure: ${ADMIN_SESSION_COOKIE_SECURE:false}
+
+# 카카오 값으로 지역을 유도하지 않는다. 운영자가 정한 공공데이터 지역 범위를 사용한다.
+# 미설정이면 자동 외부 호출 없이 NEEDS_REVIEW로 접수한다.
+sbiz:
+  lookup:
+    district-codes: ${SBIZ_LOOKUP_DISTRICT_CODES:}
+    timeout: ${SBIZ_LOOKUP_TIMEOUT:8s}
 
 

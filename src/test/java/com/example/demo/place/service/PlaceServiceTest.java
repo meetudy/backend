@@ -39,15 +39,12 @@ class PlaceServiceTest {
     }
 
     @Test void sameIdKeepsCuratedAndSameNameDifferentIdRemains() {
-        CuratedPlace place = mock(CuratedPlace.class);
-        when(place.getId()).thenReturn(42L);
-        when(place.getKakaoPlaceId()).thenReturn("same");
-        when(place.getName()).thenReturn("카페");
-        when(place.getPowerLevel()).thenReturn(PowerLevel.MANY);
-        when(place.getSeatLevel()).thenReturn(SeatLevel.UNKNOWN);
-        when(place.getSizeLevel()).thenReturn(SizeLevel.UNKNOWN);
-        when(place.getWifiStatus()).thenReturn(AvailabilityStatus.UNKNOWN);
-        when(place.getReservationStatus()).thenReturn(AvailabilityStatus.UNKNOWN);
+        CuratedPlace place = CuratedPlace.createReviewRequired("카페", null,
+                BasicSourceType.DIRECT, null, java.time.LocalDateTime.now());
+        org.springframework.test.util.ReflectionTestUtils.setField(place, "id", 42L);
+        org.springframework.test.util.ReflectionTestUtils.setField(place.getPlaceIdentity(), "kakaoPlaceId", "same");
+        place.updateFacilities(PowerLevel.MANY, SeatLevel.UNKNOWN, AvailabilityStatus.UNKNOWN,
+                AvailabilityStatus.UNKNOWN, SizeLevel.UNKNOWN);
         var result = service.merge(List.of(CuratedPlaceStation.link(place,"역",100)),
                 List.of(live("same","카페","0"),live("other","카페","0"),live("other","카페","0")),center);
         assertThat(result).hasSize(2);

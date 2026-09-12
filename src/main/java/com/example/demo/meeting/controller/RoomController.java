@@ -18,7 +18,7 @@ public class RoomController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED) // ResponseEntity 없이 생성 성공을 HTTP 201로 알린다.
     @Operation(operationId = "createRoom", summary = "모임 생성",
-            description = "제목 1~100자, 예상 인원 3명 이상. 모임 일시는 오프셋 포함 선택값. hostToken은 이 응답에만 포함한다.")
+            description = "제목 1~100자, 예상 인원 3~8명. 모임 일시는 오프셋 포함 선택값. hostToken은 이 응답에만 포함한다.")
     public ApiResponse<RoomService.Created> create(@RequestBody RoomService.CreateRequest request) {
         return ApiResponse.ok(service.create(request));
     }

@@ -42,8 +42,8 @@ public class RoomService {
     public Created create(CreateRequest request) {
         if (request == null || request.title() == null || request.title().isBlank()
                 || request.title().length() > 100 || request.expectedParticipantCount() == null
-                || request.expectedParticipantCount() < 3) {
-            throw new BusinessException(ErrorCode.INVALID_PARAMETER, "제목은 1~100자, 예상 인원은 3명 이상이어야 한다");
+                || request.expectedParticipantCount() < 3 || request.expectedParticipantCount() > 8) {
+            throw new BusinessException(ErrorCode.INVALID_PARAMETER, "제목은 1~100자, 예상 인원은 3~8명이어야 한다");
         }
         Duration ttl;
         try {

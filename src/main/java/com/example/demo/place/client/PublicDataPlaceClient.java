@@ -23,7 +23,8 @@ public class PublicDataPlaceClient {
     public PublicDataPlaceClient(WebClient.Builder builder,
             @Value("${sbiz.base-url:https://apis.data.go.kr}") String baseUrl,
             @Value("${sbiz.api-key:${SBIZ_API_KEY:}}") String key) {
-        this.client = builder.build();
+        // 공공 응답은 1000건 단위라 기본 256KB보다 크다. 공유 builder는 변경하지 않고 상한을 둔다.
+        this.client = builder.clone().codecs(config -> config.defaultCodecs().maxInMemorySize(8 * 1024 * 1024)).build();
         this.baseUrl = baseUrl;
         // 이미 인코딩된 키와 원문 키를 모두 지원한다. 원문의 +를 공백으로 바꾸지 않는다.
         try {
@@ -40,10 +41,15 @@ public class PublicDataPlaceClient {
      * 한 페이지 결과는 전체 후보를 뜻하지 않는다. hasNext가 true인데 일치 후보를 확정하지 않는다.
      */
     public Page findCafePage(String districtCode, int page) {
+        return findCafePage(districtCode, page, Duration.ofSeconds(10));
+    }
+
+    /** 전체 비교 작업에 남은 시간만 사용한다. 페이지마다 제한 시간을 다시 늘리지 않는다. */
+    public Page findCafePage(String districtCode, int page, Duration remaining) {
         if (districtCode == null || !districtCode.matches("[0-9]{5}") || page < 1 || page > 100) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER);
         }
-        if (encodedKey.isBlank()) throw unavailable();
+        if (remaining == null || remaining.isNegative() || remaining.isZero() || encodedKey.isBlank()) throw unavailable();
         try {
             // URI를 직접 넘겨 serviceKey가 WebClient에서 다시 인코딩되지 않게 한다.
             URI uri = URI.create(baseUrl + "/B553077/api/open/sdsc2/storeListInDong"
@@ -51,7 +57,7 @@ public class PublicDataPlaceClient {
                     + "&indsSclsCd=I21201&numOfRows=1000&pageNo=" + page
                     + "&type=json&serviceKey=" + encodedKey);
             Response response = client.get().uri(uri).retrieve().bodyToMono(Response.class)
-                    .timeout(Duration.ofSeconds(10)).block();
+                    .timeout(remaining.compareTo(Duration.ofSeconds(10)) < 0 ? remaining : Duration.ofSeconds(10)).block();
             if (response == null || response.header() == null || !"00".equals(response.header().resultCode())
                     || response.body() == null || response.body().items() == null
                     || response.body().totalCount() == null || response.body().totalCount() < 0

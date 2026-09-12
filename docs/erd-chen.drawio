@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <mxfile host="app.diagrams.net" agent="midpoint-finder" version="24.0.0">
   <diagram name="1. 모임 도메인" id="meeting-domain">
     <mxGraphModel dx="1900" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3800" pageHeight="1850" math="0" shadow="0">
@@ -607,6 +606,272 @@
           <mxGeometry x="2190" y="1040" width="170" height="45" as="geometry" />
         </mxCell>
         <mxCell id="PS_A_ADMIN_ROLE_edge" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_ADMIN" target="PS_A_ADMIN_ROLE">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="lookup-v11" name="4. 자동 조회 V11">
+    <mxGraphModel pageWidth="1600" pageHeight="1100">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="L_TITLE" value="V11 제안 자동 조회 · 2026-09-11" style="text;html=1;fontSize=22;align=left;" vertex="1" parent="1">
+          <mxGeometry x="80" y="40" width="1000" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_OWNER" value="PLACE_SUBMISSION" style="rounded=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="90" y="280" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ID" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="150" width="130" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ID_EDGE" source="L_OWNER" target="L_ID" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_REL" value="조회 기록" style="rhombus;double=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="270" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="L_CHILD" value="PLACE_SUBMISSION_LOOKUP" style="shape=ext;double=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="760" y="280" width="310" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="L_OWNER_REL" source="L_OWNER" target="L_REL" value="0..1" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_CHILD_REL" source="L_REL" target="L_CHILD" value="1" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_0" value="lookup_status" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="740" y="130" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_0_EDGE" source="L_CHILD" target="L_ATTR_0" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_1" value="public_place_id" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="130" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_1_EDGE" source="L_CHILD" target="L_ATTR_1" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_2" value="matched_name" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="260" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_2_EDGE" source="L_CHILD" target="L_ATTR_2" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_3" value="matched_road_address" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="370" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_3_EDGE" source="L_CHILD" target="L_ATTR_3" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_4" value="latitude" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="500" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_4_EDGE" source="L_CHILD" target="L_ATTR_4" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_5" value="longitude" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="800" y="500" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_5_EDGE" source="L_CHILD" target="L_ATTR_5" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_6" value="data_reference_month" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="540" y="500" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_6_EDGE" source="L_CHILD" target="L_ATTR_6" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_7" value="created_at" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="540" y="620" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_7_EDGE" source="L_CHILD" target="L_ATTR_7" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_8" value="updated_at" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="800" y="620" width="210" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="L_ATTR_8_EDGE" source="L_CHILD" target="L_ATTR_8" value="" style="endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="L_NOTE" value="제안당 최대 1건. 소유 제안 없이는 존재하지 않으며 submission_id가 PK 겸 FK다.&lt;br&gt;동일 소유자 안에서 여러 기록을 구분하지 않으므로 별도 부분키는 없다.&lt;br&gt;일치 후보는 공공데이터 값만 저장하며 승인 상태와 독립적이다. 카카오 비교값은 저장하지 않는다.&lt;br&gt;WAITING → PROCESSING → MATCHED / NEEDS_REVIEW / FAILED.&lt;br&gt;기존 V10 도메인 상세는 1~3쪽. 이 쪽은 V11 추가 모델이다." style="text;html=1;align=left;verticalAlign=top;fontSize=14;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="80" y="790" width="1350" height="150" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="5. 공통 장소 식별 (목표·미적용)" id="identity-target">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="700">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="공통 장소 식별 — 2026-09-11 목표 설계 / DB 미적용. 이전 페이지는 V11 기준." style="text;html=1;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="identity" value="PLACE_IDENTITY" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="250" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="relation" value="승인 정보 연결" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="240" width="170" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="curated" value="CURATED_PLACE" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="250" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="iid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="110" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="kid" value="kakao_place_id (선택·유일)" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="210" y="110" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="cid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="110" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="a" source="identity" target="iid" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b" source="identity" target="kid" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c" source="curated" target="cid" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d" value="0..1" source="identity" target="relation" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e" value="1..1" source="curated" target="relation" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="참여 횟수: 공통 식별자 0..1 / 자체 장소 1..1. 물리 구현: curated_place.place_identity_id NOT NULL UNIQUE FK.&#xA;카카오 ID는 공통 식별자로 이전. 이름·주소·좌표는 이 테이블에 저장하지 않음.&#xA;사진·평가 연결은 후속 설계. 기존 curated_place ID와 시설/역 연결 유지." style="text;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="420" width="950" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="6. 통합 제보·사진 (목표·미적용)" id="submission-photo-target">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="950">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="통합 제보·사진 — 목표 설계 / DB 미적용. facility_report는 이전 후 제거." style="text;html=1;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="1050" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="identity" value="PLACE_SUBMISSION" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="250" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="relation" value="사진 포함" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="240" width="170" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="curated" value="PLACE_SUBMISSION_PHOTO" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="250" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="iid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="110" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="kid" value="submitted_description" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="210" y="110" width="230" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="cid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="830" y="110" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="a" source="identity" target="iid" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b" source="identity" target="kid" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c" source="curated" target="cid" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="d" value="0..5" source="identity" target="relation" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e" value="1..1" source="curated" target="relation" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="PLACE_IDENTITY 1개 ← PLACE_SUBMISSION N개: 모든 제보는 공통 장소 하나에 연결. 신규/기존 제보 통합. 사진은 제보 승인 상태를 따른다. 승인순·제보 ID·업로드 표시순으로 누적, 첫 사진 대표. 시설/설명은 제출값만 갱신. 유형 CAFE/STUDY_CAFE/LIBRARY. 승인 시 CURATED_PLACE의 유형·대화 가능 속성 반영. 제보 NULL은 유지, 공개 대화 미확인은 UNKNOWN." style="text;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="420" width="950" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="key" value="storage_key" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="710" y="350" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_key" source="curated" target="key" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="order" value="display_order (1~5)" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="970" y="350" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_order" source="curated" target="order" edge="1" parent="1" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="type_attr" value="submitted_place_type" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="570" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="link_type_attr" source="identity" target="type_attr" edge="1" parent="1" style="endArrow=none;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="talk_attr" value="conversation_status" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="570" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="link_talk_attr" source="identity" target="talk_attr" edge="1" parent="1" style="endArrow=none;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="7. 익명 별점 목표" id="anonymous-rating-target">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="익명 별점 목표 — DB/JPA V11 미변경" style="text;html=1;fontSize=22;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="50" x="100" y="30" width="950" />
+        </mxCell>
+        <mxCell id="place" value="PLACE_IDENTITY" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="70" x="130" y="300" width="200" />
+        </mxCell>
+        <mxCell id="rel" value="평가 대상" style="rhombus;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="100" x="450" y="285" width="130" />
+        </mxCell>
+        <mxCell id="rating" value="PLACE_RATING" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="70" x="700" y="300" width="200" />
+        </mxCell>
+        <mxCell id="pid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="60" x="160" y="160" width="140" />
+        </mxCell>
+        <mxCell id="rpid" value="&lt;u&gt;place_identity_id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="60" x="540" y="140" width="190" />
+        </mxCell>
+        <mxCell id="anon" value="&lt;u&gt;anonymous_identifier&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="60" x="800" y="140" width="220" />
+        </mxCell>
+        <mxCell id="score" value="score (정수 1~5)" style="ellipse;html=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="60" x="730" y="440" width="140" />
+        </mxCell>
+        <mxCell id="one" value="1" style="text;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="30" x="360" y="290" width="40" />
+        </mxCell>
+        <mxCell id="many" value="0..N" style="text;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="30" x="620" y="290" width="50" />
+        </mxCell>
+        <mxCell id="note" value="밑줄 두 속성의 조합이 복합키. 익명 식별값은 회원 FK가 아님.&lt;br&gt;재평가: 점수 수정 / 평균·평가 수: 조회 집계 / 별도 집계·이력 테이블 없음.&lt;br&gt;점수 INT·CHECK 1~5 / 평균 소수 첫째 자리 반올림 / 평가 없음: null·0.&lt;br&gt;Expo 난수 UUID 생성·기기 보관 / CHAR(36) / 초기화 시 새 평가 가능." style="text;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry as="geometry" height="110" x="120" y="590" width="960" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="place" target="rel" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="rel" target="rating" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="place" target="pid" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="rating" target="rpid" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="rating" target="anon" style="endArrow=none;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="rating" target="score" style="endArrow=none;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

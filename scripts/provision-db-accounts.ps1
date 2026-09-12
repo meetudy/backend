@@ -20,7 +20,7 @@ CREATE USER 'midpoint_app'@'%' IDENTIFIED BY '$appPass';
 CREATE USER 'midpoint_migrator'@'%' IDENTIFIED BY '$migrationPass';
 GRANT SELECT ON ${db}.* TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE, DELETE ON ${db}.room TO 'midpoint_app'@'%';
-GRANT INSERT ON ${db}.place_submission TO 'midpoint_app'@'%';
+GRANT INSERT, UPDATE ON ${db}.place_submission TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE, DELETE ON ${db}.curated_place_station TO 'midpoint_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES ON ${db}.* TO 'midpoint_migrator'@'%';
 "@
@@ -30,4 +30,5 @@ $lines=@(Get-Content .env | Where-Object { $_ -notmatch '^\s*(MYSQL_ROOT_PASSWOR
 $lines+=@('MYSQL_USER=midpoint_app',"MYSQL_PASSWORD=$appPass")
 [IO.File]::WriteAllText((Join-Path (Get-Location) '.env'),($lines -join "`n")+"`n",$utf8)
 Write-Output 'Provisioned runtime and migration accounts. Legacy privileges retained until verification.'
+# V11 적용 뒤 scripts/update-runtime-review-grants.ps1을 실행해 보조 테이블 권한도 추가한다.
 

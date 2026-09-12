@@ -7,22 +7,49 @@ import com.example.demo.place.repository.CuratedPlaceRepository;
 import com.example.demo.place.repository.PlaceSubmissionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
+import com.example.demo.place.repository.PlaceSubmissionLookupRepository;
 
 /** 익명 제안을 접수한다. 관리자 승인·추천 장소 생성은 별도 단계다. */
 @Service
 public class PlaceSubmissionService {
     private final PlaceSubmissionRepository submissions;
     private final CuratedPlaceRepository places;
+    private final PlaceSubmissionLookupRepository lookups;
+    private final PlaceSubmissionLookupService lookupService;
+    private final TransactionTemplate receipt;
 
-    public PlaceSubmissionService(PlaceSubmissionRepository submissions, CuratedPlaceRepository places) {
+    public PlaceSubmissionService(PlaceSubmissionRepository submissions, CuratedPlaceRepository places,
+            PlaceSubmissionLookupRepository lookups, PlaceSubmissionLookupService lookupService,
+            PlatformTransactionManager transactions) {
         this.submissions = submissions;
         this.places = places;
+        this.lookups = lookups;
+        this.lookupService = lookupService;
+        this.receipt = new TransactionTemplate(transactions);
+        this.receipt.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    /** 저장 성공 뒤에만 201을 반환하도록 하나의 트랜잭션에서 접수한다. */
-    @Transactional
+    /** 접수 커밋 후 외부 비교를 실행한다. 호출자 트랜잭션도 외부 통신 중에는 중단한다. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Created submit(Request request) {
         if (request == null) throw new BusinessException(ErrorCode.INVALID_PLACE_SUBMISSION);
+        Created created = receipt.execute(status -> saveReceipt(request));
+        // execute가 반환됐으면 flush뿐 아니라 커밋까지 성공했다. 이후 실패는 접수를 취소하지 않는다.
+        try {
+            lookupService.process(created.id(), request.comparison());
+        } catch (RuntimeException error) {
+            // DB 장애로 결과조차 기록 못 한 경우 WAITING/PROCESSING이 남는다. 원문·예외 cause는 로깅하지 않는다.
+            org.slf4j.LoggerFactory.getLogger(PlaceSubmissionService.class)
+                    .warn("Lookup not completed for submission {}", created.id());
+        }
+        return created;
+    }
+
+    private Created saveReceipt(Request request) {
         PlaceSubmission submission = PlaceSubmission.anonymousKakao(request.kakaoPlaceId(), request.kakaoPlaceUrl())
                 .facilities(request.powerLevel(), request.seatLevel(), request.wifiStatus(),
                         request.reservationStatus(), request.sizeLevel()).build();
@@ -32,16 +59,21 @@ public class PlaceSubmissionService {
             throw new BusinessException(ErrorCode.PLACE_ALREADY_REGISTERED);
         }
         submissions.saveAndFlush(submission);
-        // TODO 자동 조회 연결: flush는 커밋이 아니다. 외부 API를 이 트랜잭션에서 기다리지 않는다.
-        // 카카오 응답을 영속 큐에 저장하지 않고 처리할 방법부터 확정한다.
-        // 현재는 보조 조회 기록 생성/조회 실행을 하지 않는다. 정책 범위는 관련 검토 문서 참고.
+        lookups.saveAndFlush(PlaceSubmissionLookup.waiting(submission));
         return new Created(submission.getId(), submission.getStatus());
     }
 
-    /** 이름·주소·좌표·심사 상태는 공개 요청에 포함하지 않아 외부 응답을 영속 저장하지 않는다. */
+    /** comparison은 일시적 비교 입력이다. 엔티티에 복사하거나 요청 본문을 로그에 기록하지 않는다. */
     public record Request(String kakaoPlaceId, String kakaoPlaceUrl,
                           ReportedPowerLevel powerLevel, ReportedSeatLevel seatLevel,
                           ReportedAvailabilityStatus wifiStatus,
-                          ReportedAvailabilityStatus reservationStatus, ReportedSizeLevel sizeLevel) {}
+                          ReportedAvailabilityStatus reservationStatus, ReportedSizeLevel sizeLevel,
+                          PlaceSubmissionLookupService.Comparison comparison) {
+        public Request(String id, String url, ReportedPowerLevel power, ReportedSeatLevel seat,
+                       ReportedAvailabilityStatus wifi, ReportedAvailabilityStatus reservation, ReportedSizeLevel size) {
+            this(id, url, power, seat, wifi, reservation, size, null);
+        }
+        @Override public String toString() { return "PlaceSubmissionRequest[redacted]"; }
+    }
     public record Created(Long id, ReviewStatus status) {}
 }

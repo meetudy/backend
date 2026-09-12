@@ -58,7 +58,7 @@ public class Room {
     private String title;
 
     // 예상 인원은 진행률 표시용이다. 실제 참여 인원은 participant 행 개수로 계산한다.
-    // 최소 3명 규칙은 애플리케이션 검증과 DB CHECK 제약에서 함께 지킨다.
+    // 예상 인원 3~8명 규칙은 애플리케이션 검증과 DB CHECK 제약에서 함께 지킨다.
     @Column(name = "expected_participant_count", nullable = false)
     private Integer expectedParticipantCount;
 
