@@ -19,6 +19,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** DB 없이 실제 서비스와 MVC를 연결해 생성 검증·토큰 비노출·충돌 재시도를 검사한다. */
 class RoomApiTest {
+    @Test void newCodesUseSixUnambiguousUppercaseLettersAndDigits() {
+        for (int i = 0; i < 200; i++) {
+            assertThat(Room.create("모임", 3, null, Duration.ofDays(1)).getCode())
+                    .matches("[A-HJ-NP-Z2-9]{6}");
+        }
+    }
+
+    @Test void existingMixedCaseTenCharacterCodeIsStillReadable() throws Exception {
+        Room legacy = Room.create("기존 모임", 3, null, Duration.ofDays(1));
+        org.springframework.test.util.ReflectionTestUtils.setField(legacy, "code", "a7Bc9dEfGh");
+        when(rooms.findByCode("a7Bc9dEfGh")).thenReturn(Optional.of(legacy));
+        var mvc = MockMvcBuilders.standaloneSetup(new RoomController(service()))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(get("/api/rooms/a7Bc9dEfGh")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.code").value("a7Bc9dEfGh"));
+    }
+
     private final RoomRepository rooms = mock(RoomRepository.class);
     private final ParticipantRepository participants = mock(ParticipantRepository.class);
     private final PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
@@ -89,7 +106,8 @@ class RoomApiTest {
                 new java.sql.SQLException("duplicate","23000",1062),"insert","uk_room_code");
         when(rooms.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate",collision))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        assertThat(service.create(new RoomService.CreateRequest("모임",3,null)).code()).hasSize(10);
+        assertThat(service.create(new RoomService.CreateRequest("모임",3,null)).code())
+                .matches("[A-HJ-NP-Z2-9]{6}");
         verify(manager,times(2)).getTransaction(any());
         verify(manager).rollback(any());
         verify(manager).commit(any());

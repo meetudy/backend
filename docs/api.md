@@ -269,9 +269,9 @@ POST /api/rooms                       모임 생성 → code, hostToken 수령
 POST /api/rooms/{code}/participants   참가자 입력 (대리 입력 포함)
 GET  /api/rooms/{code}/midpoints      중간지점 추천
 GET  /api/stations/{stationName}/places      장소 후보 확인
-PUT  /api/rooms/{code}/confirmation   최초 확정·재확정 (hostToken 필요)
-PATCH /api/rooms/{code}               모임 일시 수정 (hostToken 필요)
-GET  /api/rooms/{code}                결과 확인
+장소 하나 공유                       프론트에서 장소명·링크 공유 (확정 API 없음)
+PATCH /api/rooms/{code}               과거 목표: 일시 수정 필요 여부 재검토, 미구현
+GET  /api/rooms/{code}                모임·참가자 조회
 ```
 
 **역 이름이 URL 에 등장하지 않는다.** 참가자를 방에 저장하므로 이후 조회는 방 코드로만 한다.
@@ -280,7 +280,9 @@ GET  /api/rooms/{code}                결과 확인
 
 제목은 공백만으로 구성할 수 없고 최대 100자다. 예상 인원 계약은 필수 3~8명이다(2026-09-11 합의). 서비스는 3~8명 범위를 검사하고 범위 밖 요청은 400 INVALID_PARAMETER로 거절한다. V12 CHECK 제약도 실제 DB에 적용했다(2026-09-12).
 `scheduledAt`은 생략/null 가능하며, 지정할 때 UTC 오프셋을 포함한다. 서울 시간으로 변환해 저장한다.
-초대 코드는 현재 엔티티의 SecureRandom 10자리다. 코드 충돌만 새 트랜잭션으로 최대 3회 시도한다.
+초대 코드는 SecureRandom으로 생성하는 고정 6자리 대문자·숫자다. 혼동 문자 0/O/1/I를 제외한 `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` 32종을 사용한다(32^6 = 1,073,741,824개). 일반 생성과 대리 입력 일괄 생성에 동일하게 적용한다. DB UNIQUE 충돌만 새 트랜잭션으로 최대 3회 시도하고 소진 시 503 ROOM_CREATION_UNAVAILABLE을 반환한다.
+사용자는 코드를 직접 입력하고 기존 `GET /api/rooms/{code}`로 모임을 조회한다. 프론트 신규 입력칸은 대문자·숫자 6자리로 구성한다. 성공하면 참가자 입력으로 이동하고 없는 코드는 404 ROOM_NOT_FOUND를 안내한다. 별도 코드 확인 API는 추가하지 않는다.
+기존 10자리 코드와 링크는 보존한다. 서버는 기존 코드에 길이 6 제한이나 일괄 대문자 변환을 적용하지 않는다. DB code VARCHAR(16)과 hostToken은 유지하며 기존 데이터 변경·마이그레이션은 없다. 코드 조회 시도 제한은 아직 미구현이다.
 로컬 `app.room.storage-ttl`은 개발용 임시 1일이다. 운영은 `ROOM_STORAGE_TTL` 또는 해당 속성이 필요하다.
 이 값은 기존 NOT NULL expires_at을 채우며, 팀의 링크 수명 합의가 아니다.
 만료 차단·자동 삭제는 구현했지만 각각 기본 OFF다. 활성화 전 기존 개발용 만료값도 검토해야 한다.
@@ -297,7 +299,7 @@ GET  /api/rooms/{code}                결과 확인
 {
   "success": true,
   "data": {
-    "code": "a7Bc9dEf",              // 초대 링크용. 추측 불가
+    "code": "A7BC9D",              // 직접 입력·초대 링크용 6자리 코드
     "hostToken": "550e8400-...",     // ⚠️ 생성자에게만. 확정 권한
     "title": "스터디 모임",
     "expectedParticipantCount": 4,
@@ -323,7 +325,7 @@ GET  /api/rooms/{code}                결과 확인
 {
   "success": true,
   "data": {
-    "code": "a7Bc9dEf",
+    "code": "A7BC9D",
     "title": "스터디 모임",
     "expectedParticipantCount": 4,
     "participantCount": 2,
@@ -360,11 +362,17 @@ GET  /api/rooms/{code}                결과 확인
 - 없는 모임 `404 ROOM_NOT_FOUND`, 만료 차단 설정 ON에서 만료 모임 `410 ROOM_EXPIRED`. 로그인·CSRF·hostToken 불필요.
 - 2026-09-13: 단위/MVC 및 기존 모임·보안 테스트 33개 통과. 런타임 participant INSERT 권한 적용 및 실제 API 동시 요청 검증 완료. 7명+2요청은 201/409 각 1건, 빈 방+12요청은 201 8건/409 4건, 같은 닉네임 2요청은 201/400 각 1건. 검증용 모임 3개·참가자 17개는 정리했다. 권한 스크립트: `scripts/update-runtime-participant-grants.ps1`.
 
-### 🔶 `DELETE /api/rooms/{code}/participants/{id}`
+### ✅ `DELETE /api/rooms/{code}/participants/{id}`
 
-잘못 넣은 참가자 삭제. 응답 `204`.
+잘못 넣은 참가자 삭제. 성공은 본문 없는 `204`이며 ApiResponse 성공 봉투도 반환하지 않는다. 오류는 기존 ApiResponse 봉투를 유지한다.
+- 링크를 아는 사람은 삭제 가능. 로그인·hostToken·CSRF 불필요.
+- 같은 모임 행의 잠금을 획득하고 모임 소속을 확인한 뒤 삭제한다. 추가와 같은 잠금 순서를 사용한다.
+- 다른 모임 소속 또는 없는 참가자(이미 삭제됨 포함)는 `404 PARTICIPANT_NOT_FOUND`. 없는 모임은 `404 ROOM_NOT_FOUND`, 잘못된 id는 `400 INVALID_PARAMETER`.
+- 만료 차단 ON에서 만료 모임은 `410 ROOM_EXPIRED`. 확정 후 편집 정책 미정으로 현재 OPEN만 허용하며 다른 상태는 `409 ROOM_NOT_OPEN`.
+- 삭제 후 3명 미만이 되어도 허용한다. 모임과 예상 인원은 유지하며 3명 하한은 추천 조건이다.
+- 2026-09-13: 모임/보안 테스트 41개 통과. 런타임 participant DELETE 권한 적용 및 실제 본문 없는 204·다른 모임/반복 삭제 404 확인. 삭제 후 실제 인원 3→2, 예상 인원 3 유지 확인. 검증용 모임 2개와 참가자는 정리했다. 권한 스크립트: `scripts/update-runtime-participant-grants.ps1`.
 
-### 🔶 `GET /api/rooms/{code}/midpoints`
+### ✅ `GET /api/rooms/{code}/midpoints`
 
 방에 저장된 참가자로 중간지점을 계산한다. **응답 형태는 `GET /api/midpoints` 와 같다.**
 
@@ -373,21 +381,26 @@ GET  /api/rooms/{code}                결과 확인
 | `limit` | ✕ | `5` |
 | `minGapSeconds` | ✕ | `480` |
 
-- 참가자가 3명 미만이면 `400 NOT_ENOUGH_PARTICIPANTS`
+- 참가자가 3명 미만이면 `400 NOT_ENOUGH_PARTICIPANTS`.
+- 모임 코드로 공개 조회한다. 없는 모임은 `404 ROOM_NOT_FOUND`, 만료 차단 ON에서 만료 모임은 `410 ROOM_EXPIRED`. limit 1~20, minGapSeconds 0 이상이며 범위·형식 오류는 400이다.
+- 참가자 ID 오름차순으로 읽은 출발역 목록을 계산한다. 같은 출발역도 인원수만큼 유지한다. 읽은 시점의 목록으로 계산하며 결과·확정 상태를 변경하지 않는다. 확정 상태도 조회 가능하다.
+- 2026-09-13: 모임/보안 테스트 45개 통과. 실제 3명 기본 후보 5개, 8명(중복 출발역 포함) 사용자 지정 옵션 결과가 GET /api/midpoints와 일치. 2명은 400 확인. 검증용 모임·참가자 정리 완료.
 
-**2026-09-11 후보 지역 화면 계약 (구현 예정):**
+**2026-09-11 후보 지역 화면 계약 (모임 추천 API 구현 완료, 프론트 동작은 별도):**
 
 - 화면은 후보 5개를 요청한다. 모임 추천 API의 기본 limit은 5로 설계한다. 후보 간 간격 등 선정 조건으로 결과가 부족하면 반환된 후보만 표시하며, 5개를 채우려고 조건을 자동 완화하지 않는다.
 - 최초에는 엔진 추천순으로 표시한다. 평균 이동시간/이동 편차 버튼은 반환된 후보 안에서만 재정렬하며 전체 역에서 후보를 다시 선정하지 않는다.
 - 평균 이동시간은 totalSeconds / 실제 참가자 수, 이동 편차는 spreadSeconds(최장 시간 - 최단 시간)다. 각각 오름차순, 동점이면 원래 rank 순을 유지한다. 표시용으로 반올림한 분 대신 원래 초 단위 값으로 비교한다.
 - 정렬은 프론트에서 수행하며 별도 API 호출이나 DB 저장이 없다. 추천 배지는 표시 순서와 무관하게 원래 rank=1 후보에 유지한다.
 - 위 시간은 지하철 구간 기준이며 아직 선택하지 않은 장소까지의 도보시간을 포함하지 않는다.
-- 현재 확인용 GET /api/midpoints의 코드 기본 limit은 3이며 명시적 limit=5는 지원한다. 확인용 API 기본값과 아직 미구현인 모임 추천 API의 목표 기본값을 구분한다.
+- 확인용 GET /api/midpoints의 기본 limit은 3이며 명시적 limit=5를 지원한다. 모임 추천 GET /api/rooms/{code}/midpoints의 기본 limit은 5다.
 
 `expectedParticipantCount`는 진행률 표시용이며 추천 실행 조건이 아니다. 예상 인원을 채웠더라도 실제 참가자가
 3명 미만이면 추천할 수 없고, 예상 인원을 초과한 참가자 입력은 실제 총 8명 이내에서 허용한다. 모임 추천의 입력 범위는 실제 참가자 3~8명이다.
 
-### 🔶 `PUT /api/rooms/{code}/confirmation`
+### 제외 — `PUT /api/rooms/{code}/confirmation` (과거 설계)
+
+**2026-09-14:** 확정·재확정은 구현 범위에서 제외했다. 선택한 장소 하나의 이름·링크 공유는 프론트에서 처리한다. 공유 전용 API나 DB 저장은 없다. 아래는 과거 계약이며 호출 가능한 API가 아니다. 기존 DB 컬럼·엔티티·조회 호환 필드는 유지한다.
 
 ```jsonc
 // 요청
@@ -782,3 +795,17 @@ ID 대소문자/공백/결합문자 차이는 같은 잠금 키로 정규화한�
 두 API 모두 X-Anonymous-Id 헤더로 Expo 기기에 보관한 UUID를 전달한다. 저장·수정은 모두 200, 재평가는 점수만 수정한다. 공통 ID는 저장할 때만 필요 시 발급하고 조회는 생성하지 않는다. UUID가 없는 프론트는 내 점수 조회를 생략한다. 본문/쿼리 식별자 둘 다 전달·둘 다 누락, UUID 누락/형식 오류, 점수 범위/정수 위반은 400 INVALID_PARAMETER 목표다. 존재하지 않는/비공개 장소의 처리와 외부 장소 ID 유효성 확인은 후속이다. 실제 API·DB 구현 완료를 의미하지 않는다. 앞선 별점 경로·전달 위치 미정 기록보다 이 계약이 우선한다.
 
 2026-09-12 사진 전송 확정: POST /api/place-submissions에 multipart/form-data로 submission(JSON)과 photos(JPEG 0~5개)를 한 요청으로 전송한다. 백엔드가 검증 후 비공개 저장하며 승인 사진만 제공한다. 접수 실패 시 이번 요청의 업로드 파일을 정리한다. 저장소 제공처·접근 URL·오류 세부는 후속이다. [상세 계약](submission-photo-design-2026-09-11.md#사진-전송-계약--2026-09-12). 실제 구현은 미적용.
+
+## 2026-09-13 대리 입력 일괄 생성 완료 — 이전 미구현 기록보다 우선
+
+- 경로 확정·구현: `POST /api/rooms/with-participants`, 성공 201.
+- 요청: title(기존 1~100자 규칙), scheduledAt(선택 오프셋 일시), participants(3~8개, 각 nickname/station).
+- expectedParticipantCount는 요청에 받지 않고 참가자 배열 길이로 계산한다.
+- 응답: code, hostToken, title, expectedParticipantCount, participantCount, scheduledAt, status, createdAt, participants(id/nickname/station). hostToken은 생성 응답에만 포함하며 기존 조회에는 없다.
+- 모임과 참가자 전원을 하나의 트랜잭션으로 저장한다. 입력 검증은 저장 전에 하고 DB 제약 오류는 전체 롤백 후 변환한다. uk_room_code 충돌만 새 트랜잭션으로 전체 생성 최대 3회 시도한다.
+- 단건 추가의 독립 트랜잭션을 호출하지 않고, 검증만 공유한다. DB collation상 닉네임 중복도 400 DUPLICATE_NICKNAME으로 반환한다.
+- 로그인/hostToken/CSRF 없이 공개 생성 가능. 대리 입력 생성 뒤 링크 단건 추가 가능하며 실제 최대 8명 제한을 그대로 적용한다.
+- **재전송 제한:** 동일 요청을 다시 전송하면 새 모임이 생길 수 있다. 원자성이 요청 중복까지 방지하지는 않는다. 서버 멱등성은 미구현이며 저장 중 버튼 비활성화·자동 재시도 금지는 프론트 권장 동작이다. 응답 유실 후 안전한 재시도 계약은 후속 설계다.
+- 모임/보안 자동 테스트 38개 통과. 실제 API 3·8명 생성 201, 생성 후 조회 인원 일치·조회 토큰 비노출 확인, 3명 모임의 링크 추가 201 확인.
+- Case/case를 포함한 요청으로 DB UNIQUE 실패를 유도해 400 및 실패한 모임 0건·고아 참가자 0건 확인. 성공 검증 모임 2개·참가자 12개 정리 완료. 스키마 V13 유지, 새 권한 추가 없음.
+- 다음 단위: 참가자 삭제의 구체 계약을 논의한 뒤 구현 → 모임 추천 → 확정·결과 조회.

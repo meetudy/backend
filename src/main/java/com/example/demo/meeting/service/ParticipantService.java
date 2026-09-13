@@ -35,6 +35,13 @@ public class ParticipantService {
     }
 
     public Added add(String code, Request request) {
+        Request valid = validateInput(request);
+        String nickname = valid.nickname();
+        return addValidated(code, valid, nickname);
+    }
+
+    /** 단건·일괄 공통 입력 검증. 저장하거나 트랜잭션을 시작하지 않는다. */
+    Request validateInput(Request request) {
         if (request == null || request.nickname() == null || request.nickname().isBlank()
                 || request.station() == null || request.station().isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER);
@@ -44,6 +51,10 @@ public class ParticipantService {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER);
         }
         if (!stations.contains(request.station())) throw new BusinessException(ErrorCode.STATION_NOT_FOUND);
+        return new Request(nickname, request.station());
+    }
+
+    private Added addValidated(String code, Request request, String nickname) {
         try {
             return addition.execute(tx -> {
                 var room = rooms.findByCodeForUpdate(code)
@@ -71,6 +82,20 @@ public class ParticipantService {
             }
             throw new BusinessException(ErrorCode.INTERNAL_ERROR);
         }
+    }
+
+    /** 추가와 동일한 모임 잠금을 잡고 소속 확인·삭제를 한 트랜잭션으로 수행한다. */
+    public void delete(String code, Long id) {
+        if (id == null || id <= 0) throw new BusinessException(ErrorCode.INVALID_PARAMETER);
+        addition.executeWithoutResult(tx -> {
+            var room = rooms.findByCodeForUpdate(code)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.ROOM_NOT_FOUND));
+            expiration.checkAccess(room);
+            if (room.getStatus() != RoomStatus.OPEN) throw new BusinessException(ErrorCode.ROOM_NOT_OPEN);
+            var participant = participants.findByIdAndRoomId(id, room.getId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.PARTICIPANT_NOT_FOUND));
+            participants.delete(participant);
+        });
     }
 
     public record Request(String nickname, String station) {}

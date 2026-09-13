@@ -40,6 +40,13 @@ public class RoomService {
     }
 
     public Created create(CreateRequest request) {
+        return createTogether(request, room -> new Created(room.getCode(), room.exposeHostTokenOnce(), room.getTitle(),
+                room.getExpectedParticipantCount(), 0, offset(room.getScheduledAt()),
+                room.getStatus(), offset(room.getCreatedAt())));
+    }
+
+    /** 모임과 추가 저장 작업을 같은 트랜잭션에 둔다. 참가자 저장 실패도 모임까지 롤백한다. */
+    <T> T createTogether(CreateRequest request, java.util.function.Function<Room, T> afterSave) {
         if (request == null || request.title() == null || request.title().isBlank()
                 || request.title().length() > 100 || request.expectedParticipantCount() == null
                 || request.expectedParticipantCount() < 3 || request.expectedParticipantCount() > 8) {
@@ -64,11 +71,12 @@ public class RoomService {
                 return creation.execute(status -> {
                     Room room = rooms.saveAndFlush(Room.create(request.title().strip(),
                             request.expectedParticipantCount(), scheduled, ttl));
-                    return new Created(room.getCode(), room.exposeHostTokenOnce(), room.getTitle(),
-                            room.getExpectedParticipantCount(), 0, offset(room.getScheduledAt()),
-                            room.getStatus(), offset(room.getCreatedAt()));
+                    return afterSave.apply(room);
                 });
             } catch (DataIntegrityViolationException ex) {
+                if (isConstraint(ex, "uk_participant_room_nickname")) {
+                    throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
+                }
                 if (!isCodeCollision(ex)) throw new BusinessException(ErrorCode.INTERNAL_ERROR);
             }
         }
@@ -76,10 +84,14 @@ public class RoomService {
     }
 
     private static boolean isCodeCollision(Throwable error) {
+        return isConstraint(error, "uk_room_code");
+    }
+
+    private static boolean isConstraint(Throwable error, String expected) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
                 String name = violation.getConstraintName();
-                return name != null && (name.equals("uk_room_code") || name.endsWith(".uk_room_code"));
+                return name != null && (name.equals(expected) || name.endsWith("." + expected));
             }
         }
         return false;

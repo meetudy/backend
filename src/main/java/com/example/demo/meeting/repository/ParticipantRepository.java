@@ -19,4 +19,7 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
     boolean existsByRoomIdAndNickname(Long roomId, String nickname);
 
     long countByRoomId(Long roomId);
+
+    /** 참가자 ID만 조회하지 않고 모임 소속까지 제한한다. */
+    java.util.Optional<Participant> findByIdAndRoomId(Long id, Long roomId);
 }

@@ -102,6 +102,50 @@ class ParticipantApiTest {
         }
         verify(rooms, never()).findByCodeForUpdate(any());
     }
+    @Test void deleteReturns204WithoutBodyAndChecksRoomBeforeParticipant() throws Exception {
+        var service = service();
+        var participant = Participant.create(room,"민수","강남");
+        when(participants.findByIdAndRoomId(10L,1L)).thenReturn(Optional.of(participant));
+        var mvc=MockMvcBuilders.standaloneSetup(new ParticipantController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(delete("/api/rooms/code/participants/10"))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        var order=inOrder(rooms,participants,manager);
+        order.verify(manager).getTransaction(any());
+        order.verify(rooms).findByCodeForUpdate("code");
+        order.verify(participants).findByIdAndRoomId(10L,1L);
+        order.verify(participants).delete(participant);
+        order.verify(manager).commit(any());
+    }
+    @Test void absentOrOtherRoomParticipantIs404AndNeverDeleted() throws Exception {
+        var service=service();
+        var mvc=MockMvcBuilders.standaloneSetup(new ParticipantController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(delete("/api/rooms/code/participants/10"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("PARTICIPANT_NOT_FOUND"));
+        verify(participants,never()).delete(any());
+        verify(manager).rollback(any());
+    }
+    @Test void deleteGuardsInvalidMissingExpiredAndConfirmed() {
+        var service=service();
+        assertThatThrownBy(() -> service.delete("code",0L)).isInstanceOf(BusinessException.class);
+        when(rooms.findByCodeForUpdate("code")).thenReturn(Optional.empty());
+        assertDeleteError(service,ErrorCode.ROOM_NOT_FOUND);
+        when(rooms.findByCodeForUpdate("code")).thenReturn(Optional.of(room));
+        doThrow(new BusinessException(ErrorCode.ROOM_EXPIRED)).when(expiration).checkAccess(room);
+        assertDeleteError(service,ErrorCode.ROOM_EXPIRED);
+        doNothing().when(expiration).checkAccess(room);
+        when(room.getStatus()).thenReturn(RoomStatus.CONFIRMED);
+        assertDeleteError(service,ErrorCode.ROOM_NOT_OPEN);
+        verify(participants,never()).findByIdAndRoomId(any(),any());
+        verify(participants,never()).delete(any());
+    }
+    private void assertDeleteError(ParticipantService service, ErrorCode code) {
+        assertThatThrownBy(() -> service.delete("code",10L)).isInstanceOfSatisfying(BusinessException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(code));
+    }
+
     private void assertError(ParticipantService service, ErrorCode code) {
         assertThatThrownBy(() -> service.add("code",new ParticipantService.Request("민수","강남")))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode()).isEqualTo(code));

@@ -23,4 +23,12 @@ public class ParticipantController {
             @RequestBody ParticipantService.Request request) {
         return ApiResponse.ok(service.add(code, request));
     }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT) // 명세의 204는 본문이 없으므로 성공 봉투도 반환하지 않는다.
+    @Operation(operationId = "deleteParticipant", summary = "참가자 한 명 삭제",
+            description = "OPEN 모임의 참가자를 삭제한다. 로그인·방장 토큰 불필요. 다른 모임 소속 또는 없는 참가자는 404. 성공 204는 본문 없음.")
+    public void delete(@PathVariable String code, @PathVariable Long id) {
+        service.delete(code, id);
+    }
 }

@@ -20,7 +20,7 @@ CREATE USER 'midpoint_app'@'%' IDENTIFIED BY '$appPass';
 CREATE USER 'midpoint_migrator'@'%' IDENTIFIED BY '$migrationPass';
 GRANT SELECT ON ${db}.* TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE, DELETE ON ${db}.room TO 'midpoint_app'@'%';
-GRANT INSERT ON ${db}.participant TO 'midpoint_app'@'%';
+GRANT INSERT, DELETE ON ${db}.participant TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE ON ${db}.place_submission TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE, DELETE ON ${db}.curated_place_station TO 'midpoint_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES ON ${db}.* TO 'midpoint_migrator'@'%';

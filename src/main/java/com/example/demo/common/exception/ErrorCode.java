@@ -19,8 +19,10 @@ public enum ErrorCode {
     ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "모임을 찾을 수 없다"),
     ROOM_EXPIRED(HttpStatus.GONE, "만료된 모임이다"),
     ROOM_CREATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "모임을 생성할 수 없다"),
-    ROOM_NOT_OPEN(HttpStatus.CONFLICT, "참가자를 추가할 수 있는 모임 상태가 아니다"),
+    ROOM_NOT_OPEN(HttpStatus.CONFLICT, "참가자를 변경할 수 있는 모임 상태가 아니다"),
+    PARTICIPANT_NOT_FOUND(HttpStatus.NOT_FOUND, "모임에서 참가자를 찾을 수 없다"),
     ROOM_FULL(HttpStatus.CONFLICT, "참가자는 최대 8명까지 추가할 수 있다"),
+    NOT_ENOUGH_PARTICIPANTS(HttpStatus.BAD_REQUEST, "추천에는 실제 참가자가 최소 3명 필요하다"),
     DUPLICATE_NICKNAME(HttpStatus.BAD_REQUEST, "이미 사용 중인 닉네임이다"),
 
     /** 요청한 역 이름이 그래프에 없다. 오타이거나 우리가 다루지 않는 역. */

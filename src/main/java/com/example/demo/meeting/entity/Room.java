@@ -37,11 +37,11 @@ import java.util.UUID;
 @Table(name = "room")
 public class Room {
 
-    /** 초대 코드에 쓸 문자. 사람이 옮겨 적을 수 있게 헷갈리는 글자(0/O/1/l/I)를 뺐다. */
+    /** 직접 입력용 대문자·숫자 32종. 혼동하기 쉬운 0/O/1/I는 제외한다. */
     private static final char[] CODE_ALPHABET =
-            "23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
+            "23456789ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
 
-    private static final int CODE_LENGTH = 10;
+    private static final int CODE_LENGTH = 6;
 
     // ThreadLocalRandom 이 아니라 SecureRandom 이다.
     // 코드를 추측할 수 있으면 남의 모임을 훑을 수 있다.
@@ -121,8 +121,7 @@ public class Room {
      * 새 모임을 만든다. 초대 코드와 host_token 은 여기서 생성한다.
      *
      * <b>코드 중복 처리는 서비스 몫이다.</b> UNIQUE 제약에 걸리면 재시도한다 —
-     * 55글자 10자리라 충돌 확률이 극히 낮아서, 미리 조회해 확인하는 것보다
-     * 부딪히면 다시 만드는 쪽이 싸다.
+     * 사전 조회만으로 동시 생성 충돌을 막을 수 없으므로 DB 제약을 최종 판정자로 둔다.
      */
     public static Room create(
             String title,
