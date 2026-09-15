@@ -25,11 +25,11 @@ class RoomBatchApiTest {
     RoomBatchService service() {
         when(manager.getTransaction(any())).thenAnswer(i -> new SimpleTransactionStatus());
         when(rooms.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
-        when(participants.saveAndFlush(any())).thenAnswer(i -> {
+        doAnswer(i -> {
             Participant p = i.getArgument(0);
             org.springframework.test.util.ReflectionTestUtils.setField(p, "id", 1L);
             return p;
-        });
+        }).when(participants).saveAndFlush(any());
         var expiry = new RoomExpirationPolicy(rooms, false, false, "");
         var index = mock(StationIndex.class);
         when(index.names()).thenReturn(List.of("강남"));
@@ -52,12 +52,10 @@ class RoomBatchApiTest {
         verify(manager,times(2)).getTransaction(any());
         verify(manager,times(2)).commit(any());
     }
-    @Test void invalidCountNullEntryAndDuplicateDoNotSave() {
+    @Test void invalidCountAndNullEntryDoNotSave() {
         var service = service();
         for (var request : List.of(request(2),request(9),
-                new RoomBatchService.Request("모임",null,Arrays.asList(null,null,null)),
-                new RoomBatchService.Request("모임",null,List.of(new ParticipantService.Request("a","강남"),
-                        new ParticipantService.Request(" a ","강남"),new ParticipantService.Request("b","강남"))))) {
+                new RoomBatchService.Request("모임",null,Arrays.asList(null,null,null)))) {
             assertThatThrownBy(() -> service.create(request)).isInstanceOf(BusinessException.class);
         }
         verify(rooms,never()).saveAndFlush(any());
@@ -65,15 +63,27 @@ class RoomBatchApiTest {
     }
     @Test void secondMemberConstraintFailureRollsBackWholeCreation() {
         var service = service();
-        doAnswer(i -> i.getArgument(0)).doThrow(new DataIntegrityViolationException("duplicate",
-                new org.hibernate.exception.ConstraintViolationException("duplicate",new java.sql.SQLException(),
-                        "insert","uk_participant_room_nickname"))).when(participants).saveAndFlush(any());
+        doAnswer(i -> i.getArgument(0)).doThrow(new DataIntegrityViolationException("storage failure"))
+                .when(participants).saveAndFlush(any());
         assertThatThrownBy(() -> service.create(request(3))).isInstanceOfSatisfying(BusinessException.class,
-                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.DUPLICATE_NICKNAME));
+                e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INTERNAL_ERROR));
         verify(manager).rollback(any());
         verify(manager,never()).commit(any());
         verify(rooms).saveAndFlush(any());
         verify(participants,times(2)).saveAndFlush(any());
+    }
+    @Test void batchAllowsSameNameAndStationWithDistinctIds() {
+        var service=service();
+        var next=new java.util.concurrent.atomic.AtomicLong(1);
+        doAnswer(i -> {
+            Participant p=i.getArgument(0);
+            org.springframework.test.util.ReflectionTestUtils.setField(p,"id",next.getAndIncrement());return p;
+        }).when(participants).saveAndFlush(any());
+        var result=service.create(new RoomBatchService.Request("모임",null,List.of(
+                new ParticipantService.Request("민수","강남"),new ParticipantService.Request(" 민수 ","강남"),
+                new ParticipantService.Request("민수","강남"))));
+        assertThat(result.participants()).extracting(ParticipantService.Added::id).containsExactly(1L,2L,3L);
+        assertThat(result.participants()).extracting(ParticipantService.Added::nickname).containsOnly("민수");
     }
     @Test void codeCollisionRetriesWholeTransaction() {
         var service = service();

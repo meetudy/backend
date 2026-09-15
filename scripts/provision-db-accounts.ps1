@@ -32,4 +32,5 @@ $lines+=@('MYSQL_USER=midpoint_app',"MYSQL_PASSWORD=$appPass")
 [IO.File]::WriteAllText((Join-Path (Get-Location) '.env'),($lines -join "`n")+"`n",$utf8)
 Write-Output 'Provisioned runtime and migration accounts. Legacy privileges retained until verification.'
 # V11 적용 뒤 scripts/update-runtime-review-grants.ps1을 실행해 보조 테이블 권한도 추가한다.
+# V14 적용 뒤 scripts/update-runtime-photo-grants.ps1을 실행해 사진·승인 권한을 추가한다.
 

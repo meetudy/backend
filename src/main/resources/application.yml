@@ -1,6 +1,10 @@
 # 공통 설정. 모든 프로파일에서 읽는다.
 # 비밀값은 여기에 쓰지 않는다 — 환경변수(${...})로만 주입한다.
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5000000B
+      max-request-size: 26000000B
   application:
     name: demo
 

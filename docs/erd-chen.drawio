@@ -13,7 +13,7 @@
         <mxCell id="E_ROOM" value="ROOM&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;모임&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
           <mxGeometry x="820" y="390" width="160" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="E_PART" value="PARTICIPANT&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;참가자 (약한 엔티티)&lt;/font&gt;" style="shape=ext;double=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
+        <mxCell id="E_PART" value="PARTICIPANT&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;참가자&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
           <mxGeometry x="280" y="390" width="180" height="70" as="geometry" />
         </mxCell>
         <mxCell id="E_STN" value="STATION&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;역&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1" vertex="1" parent="1">
@@ -28,7 +28,7 @@
         <mxCell id="E_ADMIN" value="ADMIN&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;심사 관리자&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;fontStyle=1" vertex="1" parent="1">
           <mxGeometry x="3290" y="810" width="180" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="R_JOIN" value="참여" style="rhombus;double=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+        <mxCell id="R_JOIN" value="참여" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
           <mxGeometry x="580" y="390" width="120" height="70" as="geometry" />
         </mxCell>
         <mxCell id="R_FROM" value="출발" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
@@ -73,7 +73,7 @@
         <mxCell id="A_R_snapshot" value="confirmed_place_snapshot" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
           <mxGeometry x="1170" y="380" width="170" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="A_P_nick" value="&lt;span style=&quot;border-bottom:1px dashed;&quot;&gt;nickname&lt;/span&gt;&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;부분키&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="A_P_nick" value="nickname&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;중복 허용&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="170" y="205" width="115" height="50" as="geometry" />
         </mxCell>
         <mxCell id="A_S_name" value="&lt;u&gt;name&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
@@ -292,7 +292,7 @@
         <mxCell id="n2" value="&lt;b&gt;확정장소는 ROOM의 스냅샷이다&lt;/b&gt;&lt;br&gt;CURATED와 KAKAO_LIVE 모두 선택되므로 현재 장소를 FK로 참조하지 않는다.&lt;br&gt;confirmed_place_snapshot의 세부값(source·source_id·이름·URL·주소·좌표)은 데이터 사전/물리 ERD에서 관리한다.&lt;br&gt;KAKAO_LIVE는 요청 메모리에서만 사용하고 별도 엔티티로 저장하지 않는다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="1260" y="85" width="650" height="115" as="geometry" />
         </mxCell>
-        <mxCell id="n3" value="&lt;b&gt;PARTICIPANT 키&lt;/b&gt;&lt;br&gt;논리 식별자는 (room, nickname)인 약한 엔티티다.&lt;br&gt;물리 DB는 JPA·삭제 API 편의를 위해 id PK를 유지하고 (room_id, nickname) UNIQUE로 논리 규칙을 보장한다.&lt;br&gt;대리 입력 때문에 ‘누가 입력했나’는 저장하지 않는다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;spacing=8;" vertex="1" parent="1">
+        <mxCell id="n3" value="&lt;b&gt;PARTICIPANT 식별 — 2026-09-15 V15&lt;/b&gt;&lt;br&gt;id가 참가자 기본키다. 닉네임·출발역 중복을 허용한다.&lt;br&gt;(room_id, id)는 일반 인덱스이며 닉네임 UNIQUE는 제거했다.&lt;br&gt;대리 입력 때문에 누가 입력했는지는 저장하지 않는다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="90" y="510" width="500" height="105" as="geometry" />
         </mxCell>
         <mxCell id="n6" value="&lt;b&gt;CURATED_PLACE — STATION은 M:N&lt;/b&gt;&lt;br&gt;위치 관계의 straight_line_distance_meters는 좌표로 계산되는 유도 속성이지만 거리순 조회를 위해 물리 DB에 저장한다.&lt;br&gt;장소당 가까운 지원 역 최대 3개를 연결한다. curated_place_station은 별도 id 없이 (curated_place_id, station_name)을 복합 PK로 쓰며, STATION 물리 FK는 없다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;spacing=8;" vertex="1" parent="1">
@@ -311,6 +311,12 @@
           <mxGeometry x="3500" y="850" width="170" height="45" as="geometry" />
         </mxCell>
         <mxCell id="A_ADM_role_edge" style="endArrow=none;html=1;" edge="1" parent="1" source="E_ADMIN" target="A_ADM_role">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="A_P_id" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="330" y="205" width="115" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="l_part_id" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PART" target="A_P_id">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

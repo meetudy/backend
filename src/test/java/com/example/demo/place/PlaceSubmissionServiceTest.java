@@ -20,7 +20,16 @@ class PlaceSubmissionServiceTest {
     final PlaceSubmissionLookupRepository lookups = mock(PlaceSubmissionLookupRepository.class);
     final PlaceSubmissionLookupService lookupService = mock(PlaceSubmissionLookupService.class);
     final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    final PlaceSubmissionService service = new PlaceSubmissionService(submissions, places, lookups, lookupService, transactions);
+    final com.example.demo.place.service.SubmissionPhotoStore photos = mock(com.example.demo.place.service.SubmissionPhotoStore.class);
+    final PlaceSubmissionService service = new PlaceSubmissionService(submissions, places, lookups, lookupService, transactions, photos);
+
+    @Test void photoSaveFailureRollsBackReceiptAndDoesNotStartLookup() {
+        doThrow(new IllegalStateException("photo insert failed")).when(photos).save(any(), any());
+        assertThrows(IllegalStateException.class, () -> service.submit(request("https://place.map.kakao.com/123", ReportedAvailabilityStatus.AVAILABLE)));
+        verify(transactions).rollback(any());
+        verify(transactions, never()).commit(any());
+        verifyNoInteractions(lookupService);
+    }
 
     PlaceSubmissionServiceTest() {
         when(transactions.getTransaction(any(TransactionDefinition.class))).thenAnswer(invocation -> new SimpleTransactionStatus());
@@ -70,9 +79,9 @@ class PlaceSubmissionServiceTest {
         verifyNoInteractions(submissions);
     }
 
-    @Test void rejectsRegisteredPlace() {
+    @Test void acceptsRegisteredPlaceAsUpdate() {
         when(places.existsByKakaoPlaceId("123")).thenReturn(true);
-        assertThrows(BusinessException.class, () -> service.submit(request("https://place.map.kakao.com/123", ReportedAvailabilityStatus.AVAILABLE)));
-        verifyNoInteractions(submissions);
+        assertEquals(ReviewStatus.PENDING, service.submit(request("https://place.map.kakao.com/123", ReportedAvailabilityStatus.AVAILABLE)).status());
+        verify(submissions).saveAndFlush(any());
     }
 }

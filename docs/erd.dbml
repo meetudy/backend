@@ -103,12 +103,12 @@ Table participant {
   created_at   datetime    [not null]
 
   indexes {
-    (room_id, nickname) [unique, name: 'uk_participant_room_nickname']
+    (room_id, id) [name: 'idx_participant_room_id']
   }
 
   Note: '''
-  논리적으로 (room, nickname)으로 식별되는 약한 엔티티다.
-  물리적으로는 JPA·삭제 API 편의를 위해 id PK를 유지한다.
+  id로 식별한다. 닉네임·출발역 중복을 허용하며 모임 소속은 FK로 유지한다.
+  V15에서 닉네임 UNIQUE를 제거하고 모임별 조회 인덱스를 유지한다.
   '''
 }
 

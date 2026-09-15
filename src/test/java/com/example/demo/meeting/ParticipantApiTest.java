@@ -31,11 +31,11 @@ class ParticipantApiTest {
         when(rooms.findByCodeForUpdate("code")).thenReturn(Optional.of(room));
         when(room.getId()).thenReturn(1L);
         when(room.getStatus()).thenReturn(RoomStatus.OPEN);
-        when(participants.saveAndFlush(any())).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             Participant p = invocation.getArgument(0);
             org.springframework.test.util.ReflectionTestUtils.setField(p, "id", 10L);
             return p;
-        });
+        }).when(participants).saveAndFlush(any());
         return new ParticipantService(rooms, participants, expiration, index, manager);
     }
     @Test void eighthParticipantIsCreatedAfterRoomLockAndTrimmed() throws Exception {
@@ -52,7 +52,6 @@ class ParticipantApiTest {
         order.verify(manager).getTransaction(any());
         order.verify(rooms).findByCodeForUpdate("code");
         order.verify(participants).countByRoomId(1L);
-        order.verify(participants).existsByRoomIdAndNickname(1L, "민수");
         order.verify(participants).saveAndFlush(any());
         order.verify(manager).commit(any());
     }
@@ -62,18 +61,19 @@ class ParticipantApiTest {
         assertError(service, ErrorCode.ROOM_FULL);
         verify(participants, never()).saveAndFlush(any());
     }
-    @Test void duplicateIsRejectedBeforeSaving() {
+    @Test void repeatedNicknameAndStationCreateDistinctParticipants() {
         var service = service();
-        when(participants.existsByRoomIdAndNickname(1L,"민수")).thenReturn(true);
-        assertError(service, ErrorCode.DUPLICATE_NICKNAME);
-    }
-    @Test void uniqueConstraintIsTranslatedAfterRollback() {
-        var service = service();
-        doThrow(new DataIntegrityViolationException("duplicate",
-                new org.hibernate.exception.ConstraintViolationException("duplicate", new java.sql.SQLException(),
-                        "insert", "participant.uk_participant_room_nickname"))).when(participants).saveAndFlush(any());
-        assertError(service, ErrorCode.DUPLICATE_NICKNAME);
-        verify(manager).rollback(any());
+        var next = new java.util.concurrent.atomic.AtomicLong(10);
+        doAnswer(i -> {
+            Participant p=i.getArgument(0);
+            org.springframework.test.util.ReflectionTestUtils.setField(p,"id",next.getAndIncrement());
+            return p;
+        }).when(participants).saveAndFlush(any());
+        var first=service.add("code",new ParticipantService.Request("민수","강남"));
+        var second=service.add("code",new ParticipantService.Request(" 민수 ","강남"));
+        assertThat(first.id()).isNotEqualTo(second.id());
+        assertThat(first.nickname()).isEqualTo(second.nickname());
+        verify(participants,times(2)).saveAndFlush(any());
     }
     @Test void unrelatedConstraintIsNotReportedAsDuplicate() {
         var service = service();

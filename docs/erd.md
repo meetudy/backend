@@ -37,7 +37,7 @@
 
 | 논리 개념 | 물리 표현 | 키 결정 |
 |---|---|---|
-| 약한 엔티티 `PARTICIPANT` | `participant` | 편의를 위한 `id` PK + `(room_id, nickname)` UNIQUE |
+| 엔티티 `PARTICIPANT` | `participant` | `id` PK, 닉네임 중복 허용 |
 | `CURATED_PLACE`—`STATION` M:N | `curated_place_station` | `(curated_place_id, station_name)` 복합 PK + 관계의 직선거리, 별도 `id` 없음 |
 | 익명 신규 장소 제안 | `place_submission` | 독립 `id` PK, 승인 시 해결된 `curated_place_id` 연결 |
 | 장소당 여러 시설 제보 | `facility_report` | 독립 `id` PK + `curated_place_id` FK |
@@ -239,9 +239,7 @@ erDiagram
 
 ### `participant`
 
-논리적으로는 `(room, nickname)`으로 식별되는 약한 엔티티지만, JPA와 삭제 API의 단순성을 위해
-물리적으로 `id BIGINT AUTO_INCREMENT`를 둔다. `UNIQUE(room_id, nickname)`이 논리 식별 규칙의
-최종 판정자다. `room_id` FK는 `ON DELETE CASCADE`다.
+참가자는 `id BIGINT AUTO_INCREMENT`로 식별한다. 닉네임·출발역은 중복 가능하다. V15는 닉네임 UNIQUE를 제거하고 `(room_id, id)` 조회 인덱스를 둔다. `room_id` FK의 `ON DELETE CASCADE`는 유지한다.
 
 ### `curated_place`
 
@@ -347,7 +345,7 @@ MySQL 컬럼은 확장 가능한 `VARCHAR`로 두되 DB CHECK와 애플리케이
 | 테이블 | 키/인덱스 | 이유 |
 |---|---|---|
 | `room` | `UNIQUE(code)`, `INDEX(expires_at)` | 초대 링크 식별, 만료 방 정리 |
-| `participant` | `UNIQUE(room_id, nickname)` | 방 안 닉네임 식별 + room 조회 leftmost prefix |
+| `participant` | `INDEX(room_id, id)` | 모임별 조회·참가자 ID 순 정렬 (V15) |
 | `place_identity` | `UNIQUE(kakao_place_id)` | 선택적 외부 ID 유일성 |
 | `curated_place` | `UNIQUE(place_identity_id)`, `INDEX(visibility_status)` | 공통 식별자와 일대일 연결, 노출 장소 조회 |
 | `curated_place_station` | `PK(curated_place_id, station_name)` | 관계 중복 차단 |

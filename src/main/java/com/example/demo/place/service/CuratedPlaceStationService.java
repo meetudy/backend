@@ -16,6 +16,34 @@ import java.util.*;
 @Service
 public class CuratedPlaceStationService {
     private static final int RADIUS_METERS = 800;
+    /** 수정 장소의 연결만 갱신한다. 같은 키는 UPDATE하여 삭제 후 INSERT 충돌을 피한다. */
+    @Transactional
+    public void reconnect(CuratedPlace place) {
+        Map<CuratedPlaceStationId, CuratedPlaceStation> remaining = new HashMap<>();
+        links.findByIdCuratedPlaceId(place.getId()).forEach(link -> remaining.put(link.getId(),link));
+        for (String station : stations.names()) {
+            var center = centers.get(station);
+            int distance = distanceMeters(place.getLatitude().doubleValue(),place.getLongitude().doubleValue(),
+                    center.latitude().doubleValue(),center.longitude().doubleValue());
+            if (distance > RADIUS_METERS) continue;
+            var existing = remaining.remove(new CuratedPlaceStationId(place.getId(),station));
+            if (existing == null) links.save(CuratedPlaceStation.link(place,station,distance));
+            else existing.updateDistance(distance);
+        }
+        links.deleteAll(remaining.values());
+        links.flush();
+    }
+    /** 새로 승인된 장소 하나의 연결만 추가한다. 승인 트랜잭션에 참여한다. */
+    @Transactional
+    public void connectNew(CuratedPlace place) {
+        if (place.getLatitude() == null || place.getLongitude() == null) return;
+        for (String station : stations.names()) {
+            var center = centers.get(station);
+            int distance = distanceMeters(place.getLatitude().doubleValue(),place.getLongitude().doubleValue(),
+                    center.latitude().doubleValue(),center.longitude().doubleValue());
+            if (distance <= RADIUS_METERS) links.save(CuratedPlaceStation.link(place,station,distance));
+        }
+    }
     private final CuratedPlaceRepository places;
     private final CuratedPlaceStationRepository links;
     private final StationIndex stations;

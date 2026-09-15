@@ -30,21 +30,63 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebAppConfiguration
 class AdminSessionTest {
     @Configuration @EnableWebMvc
-    @Import({AdminSecurityConfig.class, AdminAuthController.class})
+    @Import({AdminSecurityConfig.class, AdminAuthController.class, com.example.demo.admin.controller.AdminPlaceApprovalController.class, com.example.demo.admin.controller.AdminPlaceSubmissionQueryController.class, com.example.demo.common.exception.GlobalExceptionHandler.class})
     static class Config {
+        @Bean com.example.demo.admin.service.AdminPlaceApprovalService approvals() { return mock(com.example.demo.admin.service.AdminPlaceApprovalService.class); }
+        @Bean com.example.demo.admin.service.AdminPlaceSubmissionQueryService queries() { return mock(com.example.demo.admin.service.AdminPlaceSubmissionQueryService.class); }
         @Bean AdminRepository repository() { return mock(AdminRepository.class); }
         @Bean ObjectMapper mapper() { return JsonMapper.builder().build(); }
     }
     @Autowired WebApplicationContext context;
     @Autowired AdminRepository repository;
     @Autowired PasswordEncoder encoder;
+    @Autowired com.example.demo.admin.service.AdminPlaceApprovalService approvals;
+    @Autowired com.example.demo.admin.service.AdminPlaceSubmissionQueryService queries;
     MockMvc mvc;
     Admin admin;
     @BeforeEach void setup() {
-        reset(repository);
+        reset(repository, queries, approvals);
         admin = Admin.create("operator", encoder.encode("test-password"), "운영자");
         when(repository.findByLoginId("operator")).thenReturn(Optional.of(admin));
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+    @Test void approvalAcceptsOptionalBodyOnlyWithSessionAndCsrf() throws Exception {
+        String path="/api/admin/place-submissions/7/approve";
+        mvc.perform(post(path).with(csrf())).andExpect(status().isUnauthorized());
+        var login=mvc.perform(post("/api/admin/auth/login").with(csrf())
+                .param("loginId","operator").param("password","test-password")).andExpect(status().isOk()).andReturn();
+        var session=(MockHttpSession)login.getRequest().getSession(false);
+        mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
+        verifyNoInteractions(approvals);
+        mvc.perform(post(path).session(session).with(csrf())).andExpect(status().isOk());
+        verify(approvals).approve("operator",7L,null);
+        mvc.perform(post(path).session(session).with(csrf()).contentType("application/json")
+                .content("{\"name\":\"카페\",\"roadAddress\":\"주소\",\"latitude\":37.5,\"longitude\":127.0,\"sourceReference\":\"직접 확인\"}"))
+                .andExpect(status().isOk());
+        verify(approvals).approve(eq("operator"),eq(7L),argThat(b->b!=null && b.name().equals("카페")
+                && b.latitude().compareTo(new java.math.BigDecimal("37.5"))==0));
+    }
+    @Test void submissionQueriesRequireSessionAndPassDefaultFilter() throws Exception {
+        mvc.perform(get("/api/admin/place-submissions")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/place-submissions/7")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(queries);
+        var result = mvc.perform(post("/api/admin/auth/login").with(csrf())
+                .param("loginId", "operator").param("password", "test-password"))
+                .andExpect(status().isOk()).andReturn();
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        when(queries.list("operator","PENDING",0,20)).thenReturn(
+                new com.example.demo.admin.service.AdminPlaceSubmissionQueryService.ListResult(java.util.List.of(),0,20,0,0,false));
+        mvc.perform(get("/api/admin/place-submissions").session(session)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items").isEmpty()).andExpect(jsonPath("$.data.page").value(0));
+        verify(queries).list("operator","PENDING",0,20);
+        when(queries.detail("operator",7L)).thenThrow(new com.example.demo.common.exception.BusinessException(
+                com.example.demo.common.exception.ErrorCode.PLACE_SUBMISSION_NOT_FOUND));
+        mvc.perform(get("/api/admin/place-submissions/7").session(session)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.code").value("PLACE_SUBMISSION_NOT_FOUND"));
+        mvc.perform(get("/api/admin/place-submissions").param("page","abc").session(session))
+                .andExpect(status().isBadRequest());
+        admin.disable();
+        mvc.perform(get("/api/admin/place-submissions").session(session)).andExpect(status().isForbidden());
     }
     @Test void loginSessionAndLogout() throws Exception {
         mvc.perform(get("/api/admin/auth/me")).andExpect(status().isUnauthorized());

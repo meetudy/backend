@@ -63,23 +63,11 @@ public class ParticipantService {
                 // 확정 후 편집은 정책이 정해질 때까지 열지 않는다.
                 if (room.getStatus() != RoomStatus.OPEN) throw new BusinessException(ErrorCode.ROOM_NOT_OPEN);
                 if (participants.countByRoomId(room.getId()) >= 8) throw new BusinessException(ErrorCode.ROOM_FULL);
-                if (participants.existsByRoomIdAndNickname(room.getId(), nickname)) {
-                    throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
-                }
                 var saved = participants.saveAndFlush(Participant.create(room, nickname, request.station()));
                 return new Added(saved.getId(), saved.getNickname(), saved.getStationName());
             });
         } catch (DataIntegrityViolationException error) {
-            // 사전 검사는 안내용이며 DB UNIQUE가 최종 판정한다. 롤백이 끝난 뒤 오류를 번역한다.
-            for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-                if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
-                    String constraint = violation.getConstraintName();
-                    if (constraint != null && (constraint.equals("uk_participant_room_nickname")
-                            || constraint.endsWith(".uk_participant_room_nickname"))) {
-                        throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
-                    }
-                }
-            }
+            // 닉네임 중복은 허용한다. 다른 무결성 오류는 롤백 후 내부 오류로 번역한다.
             throw new BusinessException(ErrorCode.INTERNAL_ERROR);
         }
     }

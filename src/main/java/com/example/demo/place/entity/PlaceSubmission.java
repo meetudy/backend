@@ -94,6 +94,16 @@ public class PlaceSubmission {
     @Column(name = "note", length = 500)
     private String note;
 
+    @Column(name = "submitted_description", columnDefinition = "TEXT")
+    private String submittedDescription;
+
+    public String getSubmittedDescription() { return submittedDescription; }
+    public void describe(String description) {
+        if (description != null && description.codePointCount(0, description.length()) > 2000)
+            throw invalid("설명은 2000자 이하여야 한다");
+        this.submittedDescription = description == null || description.isBlank() ? null : description.strip();
+    }
+
     /** 승인 결과. 새 장소를 만들거나 기존 중복 장소와 병합한 경우 모두 채운다. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "resolved_curated_place_id")

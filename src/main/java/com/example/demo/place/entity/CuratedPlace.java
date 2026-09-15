@@ -26,6 +26,26 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "curated_place")
 public class CuratedPlace {
+    @Column(name = "description", columnDefinition = "TEXT")
+    private String description;
+    public String getDescription() { return description; }
+    public void applyApprovedDescription(String value) {
+        if (value != null && !value.isBlank()) description = value;
+    }
+    public void identify(PlaceIdentity identity, String url, BigDecimal lat, BigDecimal lon) {
+        this.placeIdentity = identity; this.kakaoPlaceUrl = url; this.latitude = lat; this.longitude = lon;
+    }
+
+    /** 검증된 관리자 확인값만 반영하고 제보 원본과 자동 비교 기록은 보존한다. */
+    public void correctBasicInformation(String name, String address, BigDecimal lat, BigDecimal lon, String reference) {
+        this.name = name;
+        this.roadAddress = address;
+        this.latitude = lat;
+        this.longitude = lon;
+        this.basicSourceType = BasicSourceType.DIRECT;
+        this.basicSourceReference = reference;
+        this.basicCheckedAt = this.updatedAt = LocalDateTime.now();
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

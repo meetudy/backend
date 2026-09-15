@@ -74,9 +74,6 @@ public class RoomService {
                     return afterSave.apply(room);
                 });
             } catch (DataIntegrityViolationException ex) {
-                if (isConstraint(ex, "uk_participant_room_nickname")) {
-                    throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
-                }
                 if (!isCodeCollision(ex)) throw new BusinessException(ErrorCode.INTERNAL_ERROR);
             }
         }

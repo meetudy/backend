@@ -15,12 +15,20 @@ public class PlaceSubmissionController {
     private final PlaceSubmissionService service;
     public PlaceSubmissionController(PlaceSubmissionService service) { this.service = service; }
 
-    @PostMapping
+    @PostMapping(consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(operationId = "submitPlace", summary = "익명 신규 장소 제안",
+    @Operation(operationId = "submitPlace", summary = "익명 장소 신규·수정 제보",
             description = "카카오 ID와 동일 ID의 place.map.kakao.com 링크, 시설 최소 1개 필수. 모름은 생략/null. "
-                    + "대기 중 중복은 허용, 등록된 카카오 ID는 409. 접수는 승인이나 추천 노출을 뜻하지 않는다.")
+                    + "등록된 장소도 수정 제보 가능. description은 선택이며 최대 2000자. 접수는 승인이나 추천 노출을 뜻하지 않는다.")
     public ApiResponse<PlaceSubmissionService.Created> submit(@RequestBody PlaceSubmissionService.Request request) {
         return ApiResponse.ok(service.submit(request));
+    }
+
+    @PostMapping(consumes = "multipart/form-data")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<PlaceSubmissionService.Created> upload(
+            @RequestPart("submission") PlaceSubmissionService.Request request,
+            @RequestPart(value = "photos", required = false) java.util.List<org.springframework.web.multipart.MultipartFile> photos) {
+        return ApiResponse.ok(service.submit(request, photos));
     }
 }

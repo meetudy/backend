@@ -10,6 +10,10 @@ import java.util.List;
 
 /** 승인된 자체 장소를 읽는다. 초기 역 연결 작업은 좌표가 있는 공개 장소만 대상으로 한다. */
 public interface CuratedPlaceRepository extends JpaRepository<CuratedPlace, Long> {
+    java.util.Optional<CuratedPlace> findByPlaceIdentityId(Long id);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from CuratedPlace p where p.placeIdentity.id = :id")
+    java.util.Optional<CuratedPlace> findIdentityForApproval(@Param("id") Long id);
 
     // 식별자까지 한 번에 로딩해 서비스가 트랜잭션 밖에서 DTO를 만들어도 안전하게 읽는다.
     @Query("select p from CuratedPlace p join fetch p.placeIdentity i where i.kakaoPlaceId in :ids")

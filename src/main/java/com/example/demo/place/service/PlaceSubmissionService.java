@@ -21,10 +21,12 @@ public class PlaceSubmissionService {
     private final PlaceSubmissionLookupRepository lookups;
     private final PlaceSubmissionLookupService lookupService;
     private final TransactionTemplate receipt;
+    private final SubmissionPhotoStore photos;
 
     public PlaceSubmissionService(PlaceSubmissionRepository submissions, CuratedPlaceRepository places,
             PlaceSubmissionLookupRepository lookups, PlaceSubmissionLookupService lookupService,
-            PlatformTransactionManager transactions) {
+            PlatformTransactionManager transactions, SubmissionPhotoStore photos) {
+        this.photos = photos;
         this.submissions = submissions;
         this.places = places;
         this.lookups = lookups;
@@ -36,8 +38,14 @@ public class PlaceSubmissionService {
     /** 접수 커밋 후 외부 비교를 실행한다. 호출자 트랜잭션도 외부 통신 중에는 중단한다. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public Created submit(Request request) {
+        return submit(request, java.util.List.of());
+    }
+
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Created submit(Request request, java.util.List<org.springframework.web.multipart.MultipartFile> files) {
         if (request == null) throw new BusinessException(ErrorCode.INVALID_PLACE_SUBMISSION);
-        Created created = receipt.execute(status -> saveReceipt(request));
+        var images = photos.validate(files);
+        Created created = receipt.execute(status -> saveReceipt(request, images));
         // execute가 반환됐으면 flush뿐 아니라 커밋까지 성공했다. 이후 실패는 접수를 취소하지 않는다.
         try {
             lookupService.process(created.id(), request.comparison());
@@ -49,16 +57,13 @@ public class PlaceSubmissionService {
         return created;
     }
 
-    private Created saveReceipt(Request request) {
+    private Created saveReceipt(Request request, java.util.List<byte[]> images) {
         PlaceSubmission submission = PlaceSubmission.anonymousKakao(request.kakaoPlaceId(), request.kakaoPlaceUrl())
                 .facilities(request.powerLevel(), request.seatLevel(), request.wifiStatus(),
                         request.reservationStatus(), request.sizeLevel()).build();
-        // 공개 여부와 무관하게 등록된 ID는 신규 제안에서 제외한다. 대기 제안은 검사하지 않는다.
-        // 승인과의 동시 요청은 향후 승인 트랜잭션에서 재검사/기존 장소 병합으로 해결해야 한다.
-        if (places.existsByKakaoPlaceId(request.kakaoPlaceId())) {
-            throw new BusinessException(ErrorCode.PLACE_ALREADY_REGISTERED);
-        }
+        submission.describe(request.description());
         submissions.saveAndFlush(submission);
+        photos.save(submission.getId(), images);
         lookups.saveAndFlush(PlaceSubmissionLookup.waiting(submission));
         return new Created(submission.getId(), submission.getStatus());
     }
@@ -68,7 +73,12 @@ public class PlaceSubmissionService {
                           ReportedPowerLevel powerLevel, ReportedSeatLevel seatLevel,
                           ReportedAvailabilityStatus wifiStatus,
                           ReportedAvailabilityStatus reservationStatus, ReportedSizeLevel sizeLevel,
-                          PlaceSubmissionLookupService.Comparison comparison) {
+                          PlaceSubmissionLookupService.Comparison comparison, String description) {
+        public Request(String id, String url, ReportedPowerLevel power, ReportedSeatLevel seat,
+                       ReportedAvailabilityStatus wifi, ReportedAvailabilityStatus reservation, ReportedSizeLevel size,
+                       PlaceSubmissionLookupService.Comparison comparison) {
+            this(id,url,power,seat,wifi,reservation,size,comparison,null);
+        }
         public Request(String id, String url, ReportedPowerLevel power, ReportedSeatLevel seat,
                        ReportedAvailabilityStatus wifi, ReportedAvailabilityStatus reservation, ReportedSizeLevel size) {
             this(id, url, power, seat, wifi, reservation, size, null);

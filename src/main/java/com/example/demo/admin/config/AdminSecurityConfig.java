@@ -84,7 +84,7 @@ public class AdminSecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/", "/ping", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",
-                                "/api/subway/stations", "/api/subway/distance", "/api/midpoints", "/api/rooms/{code}", "/api/rooms/{code}/midpoints",
+                                "/api/place-photos/{id}", "/api/places/{placeId}/content", "/api/subway/stations", "/api/subway/distance", "/api/midpoints", "/api/rooms/{code}", "/api/rooms/{code}/midpoints",
                                 "/api/stations/{stationName}/places", "/api/place-submissions/search").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/rooms", "/api/rooms/with-participants", "/api/place-submissions", "/api/rooms/{code}/participants").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/rooms/{code}/participants/{id}").permitAll()

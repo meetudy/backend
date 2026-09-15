@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.HashSet;
 
 /** 대리 입력의 모임과 참가자 전원을 함께 생성한다. 부분 성공을 허용하지 않는다. */
 @Service
@@ -29,10 +28,6 @@ public class RoomBatchService {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER);
         }
         var entries = request.participants().stream().map(validation::validateInput).toList();
-        var names = new HashSet<String>();
-        for (var entry : entries) {
-            if (!names.add(entry.nickname())) throw new BusinessException(ErrorCode.DUPLICATE_NICKNAME);
-        }
         // 단건 add()는 독립 커밋하므로 호출하지 않는다. 모임 생성 트랜잭션 안에서 직접 저장한다.
         return rooms.createTogether(new RoomService.CreateRequest(request.title(), entries.size(), request.scheduledAt()), room -> {
             var members = entries.stream().map(entry -> {
