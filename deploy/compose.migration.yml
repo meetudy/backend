@@ -1,0 +1,20 @@
+# 기존 compose.server.yml과 함께 사용한다. DB 변경 권한은 이 일회성 서비스에만 전달한다.
+# 배포 파일: build/libs/demo-0.0.1-SNAPSHOT.jar + build/libs/migration-runner.jar
+services:
+  migration:
+    image: eclipse-temurin:25-jdk
+    mem_limit: 512m
+    memswap_limit: 512m
+    restart: "no"
+    env_file:
+      - .env.migration
+    volumes:
+      - ./build/libs:/deploy:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /tmp/flyway
+        cd /tmp/flyway
+        jar xf /deploy/demo-0.0.1-SNAPSHOT.jar BOOT-INF/lib BOOT-INF/classes/db/migration
+        java -Xmx256m -cp '/deploy/migration-runner.jar:/tmp/flyway/BOOT-INF/lib/*:/tmp/flyway/BOOT-INF/classes' com.example.demo.migration.MigrationMain
+        exec java -Xmx256m -cp '/deploy/migration-runner.jar:/tmp/flyway/BOOT-INF/lib/*:/tmp/flyway/BOOT-INF/classes' com.example.demo.migration.MigrationMain validate

@@ -1,0 +1,72 @@
+# 수동으로 선택한 main 커밋을 검증하고 기존 Lightsail 테스트 서버에 배포한다.
+name: Deploy test server
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# DB 변경 도중 다른 배포가 시작되거나 새 실행 때문에 취소되지 않도록 한다.
+concurrency:
+  group: meetudy-test-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: test
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Test and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ./gradlew --no-daemon test bootJar migrationClasses
+          mkdir -p bundle/build/libs
+          cp build/libs/demo-0.0.1-SNAPSHOT.jar bundle/build/libs/
+          jar --create --file bundle/build/libs/migration-runner.jar -C build/classes/java/migration .
+          cp Dockerfile deploy/compose.migration.yml deploy/deploy-test.sh bundle/
+          (cd bundle && sha256sum Dockerfile compose.migration.yml deploy-test.sh build/libs/*.jar > SHA256SUMS)
+
+      - name: Upload and deploy
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Set DEPLOY_HOST in the test environment}"
+          : "${DEPLOY_USER:?Set DEPLOY_USER in the test environment}"
+          : "${DEPLOY_SSH_KEY:?Set DEPLOY_SSH_KEY in the test environment}"
+          : "${DEPLOY_KNOWN_HOSTS:?Set verified DEPLOY_KNOWN_HOSTS}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          release="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          key="$RUNNER_TEMP/meetudy-key"
+          hosts="$RUNNER_TEMP/meetudy-known-hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$hosts"
+          options=(-i "$key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$hosts" -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh "${options[@]}" "$target" "mkdir -p ~/meetudy/releases/$release"
+          scp "${options[@]}" -r bundle/. "$target:meetudy/releases/$release/"
+          ssh "${options[@]}" "$target" "bash ~/meetudy/releases/$release/deploy-test.sh '$release'"
+
+      - name: Deployment summary
+        if: success()
+        run: |
+          printf 'Deployed commit `%s`. Server-local recommendation API check passed.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
