@@ -1,3 +1,5 @@
+> **2026-09-20 알림 작업:** Slack 알림 메시지 전송 틀 설계 중. 실제 Slack 전송·운영 활성화·자동 실행은 미완료이며 기본 OFF다. 현재 구현, 검증 44개, 다음 작업은 [알림 인수인계](docs/notification-handoff-2026-09-20.md)를 먼저 확인한다.
+
 > **2026-09-15 동명이인 허용:** 같은 모임의 닉네임·출발역 중복 허용, 참가자 id로 식별. V15 실제 적용 완료, 모임 추천은 participants·arrivals·worst에 participantId/nickname/station 제공. 과거 닉네임 UNIQUE·약한 엔티티 설명보다 이 합의를 우선한다. 기존 닉네임 정책은 당시 기록이며 사용자 오답이 아니다. 관련 검증은 docs/participant-identity-2026-09-15.md 참조.
 
 > **2026-09-15 관리자 기본정보 보완 추가:** 승인 요청에 선택 본문(name/roadAddress/latitude/longitude/sourceReference)을 받아 직접 확인 정보와 승인을 한 번에 저장한다. 기존 자동 비교 기록 보존, 기존 장소 좌표 수정 시 역 연결 재계산. DB 컬럼 추가 없음. 자동 테스트 통과, 이번 변경의 실제 DB·서버 적용 검증과 프론트 연동은 미수행. docs/admin-approval-photo-2026-09-15.md의 추가 구현 절이 과거 편집 없는 승인 기록보다 우선한다.

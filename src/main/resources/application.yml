@@ -68,6 +68,11 @@ kakao:
 # 공통 기본값은 빈 목록이라 cross-origin 요청을 허용하지 않는다.
 # 운영에서는 배포된 프론트 주소만 CORS_ALLOWED_ORIGIN_PATTERNS 로 명시한다.
 app:
+  notification:
+    # 큐 전송 계층만 준비됨. DB 소비·재시도·Slack 연결 완료 후 활성화한다.
+    messaging-enabled: ${NOTIFICATION_MESSAGING_ENABLED:false}
+    # 실제 Handler와 실패/격리 정책 연결 전에는 소비하지 않는다. Slack 호출 구현은 아직 없다.
+    consumer-enabled: ${NOTIFICATION_CONSUMER_ENABLED:false}
   room:
     # 팀의 링크 수명/보관기간 합의 전에는 OFF. 개발용 1일 만료값으로 삭제를 시작하지 않는다.
     expiration-enabled: ${ROOM_EXPIRATION_ENABLED:false}

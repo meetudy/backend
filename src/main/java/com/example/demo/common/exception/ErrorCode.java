@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
  * 에러의 성질에 딸린 것이지 컨트롤러마다 정할 일이 아니기 때문이다.
  */
 public enum ErrorCode {
+    NOTIFICATION_PUBLISH_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "알림 작업의 큐 전달을 확인하지 못했다"),
     ADMIN_LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 실패가 누적되어 일시적으로 잠겼다. 잠시 후 다시 시도해 주세요"),
     ADMIN_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "관리자 인증이 필요하거나 로그인 정보가 올바르지 않다"),
     ADMIN_FORBIDDEN(HttpStatus.FORBIDDEN, "관리자 접근 권한 또는 CSRF 토큰을 확인해 주세요"),
