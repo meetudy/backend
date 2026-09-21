@@ -36,6 +36,17 @@ public class NotificationJobDispatchService {
     }
 
     public long createAndPublish(LocalDateTime start, LocalDateTime end) {
+        var job = save(start, end);
+        if (job.getStatus() == SubmissionNotificationJob.Status.PENDING) publisher.publish(job.getId());
+        return job.getId();
+    }
+
+    /** 스케줄러는 저장만 한 뒤 재발행기의 조건부 발행 예약을 사용한다. */
+    public long ensureSaved(LocalDateTime start, LocalDateTime end) {
+        return save(start, end).getId();
+    }
+
+    private SubmissionNotificationJob save(LocalDateTime start, LocalDateTime end) {
         var candidate = SubmissionNotificationJob.pending(start, end);
         if (end.isAfter(LocalDateTime.now(ZoneId.of("Asia/Seoul")))) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER, "종료되지 않은 집계 범위");
@@ -58,11 +69,7 @@ public class NotificationJobDispatchService {
         if (!job.getWindowStart().equals(start)) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER, "기존 작업의 집계 시작 시각과 다르다");
         }
-        // 재시도 시각과 완료 상태를 무시해 다시 보내지 않는다. 재시도 실행기는 후속이다.
-        if (job.getStatus() == SubmissionNotificationJob.Status.PENDING) {
-            publisher.publish(job.getId());
-        }
-        return job.getId();
+        return job;
     }
 
     private static boolean isWindowCollision(Throwable error) {

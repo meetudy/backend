@@ -28,10 +28,12 @@ class NotificationJobHandlerTest {
         when(executions.tryAcquire(42)).thenReturn(Optional.of(owner));
         when(executions.beginAttempt(owner)).thenReturn(true);
         when(executions.complete(eq(owner), any())).thenReturn(true);
+        when(executions.completeDelivered(eq(owner), anyList())).thenReturn(true);
         when(executions.fail(owner, 60)).thenReturn(true);
         var end = LocalDateTime.of(2026, 9, 20, 20, 0);
         when(jobs.findById(42L)).thenReturn(Optional.of(SubmissionNotificationJob.pending(end.minusDays(1), end)));
-        when(submissions.countBySubmitterTypeAndStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(any(), any(), any(), any())).thenReturn(3L);
+        when(jobs.activationTime()).thenReturn(Optional.of(end.minusDays(1)));
+        when(submissions.findUnnotifiedSubmissionIds(any(), any())).thenReturn(java.util.List.of(1L,2L,3L));
         handler = new NotificationJobHandler(executions, jobs, submissions, sender, manager, 60);
     }
 
@@ -40,15 +42,15 @@ class NotificationJobHandlerTest {
         doAnswer(call -> {
             assertEquals(3, sender.received().getFirst().count());
             return true;
-        }).when(executions).complete(owner, SubmissionNotificationJob.Status.SUCCEEDED);
+        }).when(executions).completeDelivered(owner, java.util.List.of(1L,2L,3L));
         handler.handle(42);
         verify(executions).beginAttempt(owner);
-        verify(executions).complete(owner, SubmissionNotificationJob.Status.SUCCEEDED);
+        verify(executions).completeDelivered(owner, java.util.List.of(1L,2L,3L));
     }
 
     @Test
     void emptyDoesNotSendOrCountAttempt() {
-        when(submissions.countBySubmitterTypeAndStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(any(), any(), any(), any())).thenReturn(0L);
+        when(submissions.findUnnotifiedSubmissionIds(any(), any())).thenReturn(java.util.List.of());
         handler.handle(42);
         assertTrue(sender.received().isEmpty());
         verify(executions, never()).beginAttempt(any());
@@ -74,7 +76,7 @@ class NotificationJobHandlerTest {
 
     @Test
     void completionFailureDoesNotOverwriteSuccessfulSendWithRetry() {
-        when(executions.complete(owner, SubmissionNotificationJob.Status.SUCCEEDED)).thenReturn(false);
+        when(executions.completeDelivered(owner, java.util.List.of(1L,2L,3L))).thenReturn(false);
         assertThrows(BusinessException.class, () -> handler.handle(42));
         verify(executions, never()).fail(any(), anyInt());
     }
@@ -86,6 +88,17 @@ class NotificationJobHandlerTest {
         assertTrue(sender.received().isEmpty());
         verifyNoInteractions(submissions);
         when(jobs.findById(42L)).thenReturn(Optional.empty());
-        assertThrows(BusinessException.class, () -> handler.handle(42));
+        assertEquals(com.example.demo.common.exception.ErrorCode.NOTIFICATION_JOB_NOT_FOUND,
+                assertThrows(BusinessException.class, () -> handler.handle(42)).getErrorCode());
+    }
+
+    @Test
+    void databaseFailureIsNotClassifiedAsMissingJob() {
+        when(executions.tryAcquire(42)).thenReturn(Optional.empty());
+        var unavailable = new org.springframework.dao.DataAccessResourceFailureException("database unavailable");
+        when(jobs.findById(42L)).thenThrow(unavailable);
+        assertSame(unavailable, assertThrows(org.springframework.dao.DataAccessResourceFailureException.class,
+                () -> handler.handle(42)));
+        assertTrue(sender.received().isEmpty());
     }
 }

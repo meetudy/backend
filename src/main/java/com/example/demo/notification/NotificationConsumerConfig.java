@@ -5,6 +5,7 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +22,8 @@ public class NotificationConsumerConfig {
 
     @Bean
     SimpleMessageListenerContainer notificationListenerContainer(
-            CachingConnectionFactory notificationConnectionFactory, Queue notificationQueue,
+            CachingConnectionFactory notificationConnectionFactory,
+            @Qualifier("notificationQueue") Queue notificationQueue,
             NotificationJobConsumer notificationJobConsumer,
             @Value("${app.notification.consumer-auto-startup:true}") boolean autoStartup) {
         var container = new SimpleMessageListenerContainer(notificationConnectionFactory);
@@ -30,8 +32,22 @@ public class NotificationConsumerConfig {
         container.setAcknowledgeMode(AcknowledgeMode.AUTO);
         container.setConcurrentConsumers(1);
         container.setPrefetchCount(1);
-        // 처리 예외에서 메시지를 버리지 않는다. 운영 활성화 전 지연 재시도/격리 정책 연결이 필요하다.
+        // 종료 중 미완료 전달은 재전달한다. 실제 처리 예외만 아래 ErrorHandler에서 격리한다.
         container.setDefaultRequeueRejected(true);
+        container.setErrorHandler(error -> {
+            Throwable reason = error;
+            // 예외 원문/메시지 본문에는 임의 데이터가 들어갈 수 있어 코드·종류만 기록한다.
+            while (reason.getCause() != null
+                    && !(reason instanceof com.example.demo.common.exception.BusinessException)) {
+                reason = reason.getCause();
+            }
+            String code = reason instanceof com.example.demo.common.exception.BusinessException business
+                    ? business.getErrorCode().name() : reason.getClass().getSimpleName();
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumerConfig.class)
+                    .warn("Notification delivery rejected for dead-letter routing: {}", code);
+            // 도메인 예외를 바꾸지 않고 AMQP 경계에서만 브로커에 재큐잉 없는 거절을 지시한다.
+            throw new org.springframework.amqp.AmqpRejectAndDontRequeueException(code);
+        });
         container.setAutoStartup(autoStartup);
         container.setShutdownTimeout(15000); // 향후 Slack 전체 타임아웃 10초와 결과 저장에 종료 유예를 준다.
         return container;

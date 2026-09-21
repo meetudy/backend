@@ -28,6 +28,7 @@ class NotificationJobRepublishServiceTest {
     @BeforeEach
     void setup() {
         when(manager.getTransaction(any())).thenAnswer(call -> new SimpleTransactionStatus());
+        when(jobs.reservePublication(anyLong())).thenReturn(1);
         service = new NotificationJobRepublishService(jobs, publisher, manager, clock);
     }
 
@@ -104,6 +105,14 @@ class NotificationJobRepublishServiceTest {
         assertEquals(new NotificationJobRepublishService.Result(0, 0, 0, 0), service.republishDue(1));
         assertThrows(BusinessException.class, () -> service.republishDue(0));
         assertThrows(BusinessException.class, () -> service.republishDue(101));
+        verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void skipsWhenAnotherServerReservedPublication() {
+        candidates(job(1, now.minusMinutes(1)));
+        when(jobs.reservePublication(1L)).thenReturn(0);
+        assertEquals(new NotificationJobRepublishService.Result(1, 0, 0, 1), service.republishDue(20));
         verifyNoInteractions(publisher);
     }
 

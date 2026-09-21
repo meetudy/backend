@@ -62,6 +62,7 @@ public class PlaceSubmissionService {
                 .facilities(request.powerLevel(), request.seatLevel(), request.wifiStatus(),
                         request.reservationStatus(), request.sizeLevel()).build();
         submission.describe(request.description());
+        submission.recordReceiptTime(submissions.currentDatabaseTime());
         submissions.saveAndFlush(submission);
         photos.save(submission.getId(), images);
         lookups.saveAndFlush(PlaceSubmissionLookup.waiting(submission));

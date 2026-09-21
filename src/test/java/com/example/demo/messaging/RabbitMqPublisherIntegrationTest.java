@@ -43,7 +43,10 @@ class RabbitMqPublisherIntegrationTest {
             try {
                 var publisher = context.getBean(NotificationJobPublisher.class);
                 var template = context.getBean(RabbitTemplate.class);
-                assertTrue(context.getBean(Queue.class).isDurable());
+                assertTrue(context.getBean("notificationQueue", Queue.class).isDurable());
+                var deadLetterQueue = context.getBean("notificationDeadLetterQueue", Queue.class);
+                assertTrue(deadLetterQueue.isDurable());
+                assertTrue(deadLetterQueue.getArguments().isEmpty(), "격리 큐에는 자동 만료/복귀 설정이 없다");
                 var invalid = assertThrows(BusinessException.class, () -> publisher.publish(0));
                 assertEquals(ErrorCode.INVALID_PARAMETER, invalid.getErrorCode());
                 publisher.publish(42);
@@ -61,6 +64,7 @@ class RabbitMqPublisherIntegrationTest {
                 System.out.println("Confirmed persistent jobId JSON; unroutable message rejected.");
             } finally {
                 admin.deleteQueue(queueName);
+                admin.deleteQueue(queueName + ".dlq");
             }
         }
     }

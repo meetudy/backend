@@ -22,7 +22,9 @@ class NotificationJobConsumerTest {
     void rejectsInvalidContractWithoutCallingHandler() {
         for (var body : new String[]{"{}", "{\"jobId\":0}", "{\"jobId\":-1}", "{\"jobId\":\"42\"}",
                 "{\"jobId\":9223372036854775808}", "{\"jobId\":42,\"other\":1}", "x".repeat(257)}) {
-            assertThrows(com.example.demo.common.exception.BusinessException.class, () -> consumer.onMessage(message(body)));
+            assertEquals(com.example.demo.common.exception.ErrorCode.NOTIFICATION_MESSAGE_INVALID,
+                    assertThrows(com.example.demo.common.exception.BusinessException.class,
+                            () -> consumer.onMessage(message(body))).getErrorCode());
         }
         verifyNoInteractions(handler);
     }

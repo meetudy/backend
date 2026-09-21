@@ -43,6 +43,9 @@ public class SubmissionNotificationJob {
     @Column(name = "lease_until", columnDefinition = "DATETIME(6)")
     private LocalDateTime leaseUntil;
 
+    @Column(name = "publish_not_before", columnDefinition = "DATETIME(6)")
+    private LocalDateTime publishNotBefore;
+
     protected SubmissionNotificationJob() { }
 
     public static SubmissionNotificationJob pending(LocalDateTime start, LocalDateTime end) {

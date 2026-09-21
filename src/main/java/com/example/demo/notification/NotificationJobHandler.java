@@ -2,8 +2,6 @@ package com.example.demo.notification;
 
 import com.example.demo.common.exception.BusinessException;
 import com.example.demo.common.exception.ErrorCode;
-import com.example.demo.place.entity.ReviewStatus;
-import com.example.demo.place.entity.SubmitterType;
 import com.example.demo.place.repository.PlaceSubmissionRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -51,16 +49,17 @@ public class NotificationJobHandler implements NotificationJobConsumer.Handler {
         if (ownership.isEmpty()) {
             // 미완료 작업은 DB에서 복구한다. 없는 작업은 정상 완료로 간주하지 않는다.
             reads.execute(tx -> jobs.findById(jobId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_PARAMETER)));
+                    .orElseThrow(() -> new BusinessException(ErrorCode.NOTIFICATION_JOB_NOT_FOUND)));
             return;
         }
         var execution = ownership.orElseThrow();
-        var summary = reads.execute(tx -> {
-            var job = jobs.findById(jobId).orElseThrow(() -> new BusinessException(ErrorCode.INVALID_PARAMETER));
-            long count = submissions.countBySubmitterTypeAndStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
-                    SubmitterType.ANONYMOUS, ReviewStatus.PENDING, job.getWindowStart(), job.getWindowEnd());
-            return new Summary(jobId, job.getWindowStart(), job.getWindowEnd(), count);
+        var batch = reads.execute(tx -> {
+            var job = jobs.findById(jobId).orElseThrow(() -> new BusinessException(ErrorCode.NOTIFICATION_JOB_NOT_FOUND));
+            var activation = jobs.activationTime().orElseThrow(() -> new BusinessException(ErrorCode.INVALID_PARAMETER, "알림 미활성화"));
+            var ids = java.util.List.copyOf(submissions.findUnnotifiedSubmissionIds(activation, job.getWindowEnd()));
+            return new Batch(new Summary(jobId, activation, job.getWindowEnd(), ids.size()), ids);
         });
+        var summary = batch.summary();
         if (summary.count() == 0) {
             requireRecorded(executions.complete(execution, SubmissionNotificationJob.Status.EMPTY));
             return;
@@ -70,7 +69,7 @@ public class NotificationJobHandler implements NotificationJobConsumer.Handler {
         boolean sent;
         try { sent = sender.send(summary); }
         catch (RuntimeException ex) { sent = false; }
-        if (sent) requireRecorded(executions.complete(execution, SubmissionNotificationJob.Status.SUCCEEDED));
+        if (sent) requireRecorded(executions.completeDelivered(execution, batch.ids()));
         else requireRecorded(executions.fail(execution, retryDelaySeconds));
     }
 
@@ -79,8 +78,9 @@ public class NotificationJobHandler implements NotificationJobConsumer.Handler {
     }
 
     public record Summary(long jobId, LocalDateTime start, LocalDateTime end, long count) { }
+    private record Batch(Summary summary, java.util.List<Long> ids) { }
 
-    /** 구현체는 전체 요청을 10초 이내 종료해야 한다. 현재 실제 네트워크 전송 구현체는 없다. */
+    /** 구현체는 전체 요청을 10초 이내 종료해야 한다. 실제 Slack 전송은 별도 플래그로 활성화한다. */
     @FunctionalInterface
     public interface Sender { boolean send(Summary summary); }
 }

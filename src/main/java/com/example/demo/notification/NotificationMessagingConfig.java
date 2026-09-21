@@ -1,6 +1,8 @@
 package com.example.demo.notification;
 
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -33,7 +35,14 @@ public class NotificationMessagingConfig {
 
     @Bean
     Queue notificationQueue(@Value("${app.notification.queue:submission.notification}") String name) {
-        return new Queue(name, true, false, false);
+        // 거절 메시지는 기본 exchange에서 별도 큐로 이동한다. DLQ에는 복귀 경로를 두지 않는다.
+        return QueueBuilder.durable(name).deadLetterExchange("").deadLetterRoutingKey(name + ".dlq").build();
+    }
+
+    @Bean
+    Queue notificationDeadLetterQueue(@Value("${app.notification.queue:submission.notification}") String name) {
+        // 조사 전 자동 삭제/재소비하지 않는다. 운영 시 적재량 확인과 수동 정리가 필요하다.
+        return new Queue(name + ".dlq", true, false, false);
     }
 
     @Bean
@@ -51,7 +60,7 @@ public class NotificationMessagingConfig {
 
     @Bean
     NotificationJobPublisher notificationJobPublisher(RabbitTemplate notificationRabbitTemplate,
-                                                     Queue notificationQueue) {
+                                                     @Qualifier("notificationQueue") Queue notificationQueue) {
         return new NotificationJobPublisher(notificationRabbitTemplate, notificationQueue.getName());
     }
 }

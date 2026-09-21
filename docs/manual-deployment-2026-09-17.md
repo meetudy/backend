@@ -6,6 +6,17 @@
 
 첫 단계는 `main`의 수동 실행(`workflow_dispatch`)이다. push 자동 실행은 아직 없다. 기존 서버가 `~/meetudy`에서 `compose.server.yml`, `compose.app.yml`, `.env.db-admin`, `.env.app`, `.env.migration`으로 실행되고 있어야 한다. MySQL 서비스명은 `mysql`, 백엔드는 `app`, Compose 프로젝트명은 기존 기본값 `meetudy`를 유지한다. 기존 DB 볼륨을 재생성하지 않는다.
 
+### 장소 데이터 운영 방식 확정 (2026-09-17)
+
+사용자가 선택한 첫 번째 방식: AWS에서 관리자가 승인·수정한 장소 정보를 최종 기준으로 삼고, 로컬 DB는 개발·실험용으로 사용한다.
+
+- 실제 서비스에 반영할 장소 수정은 AWS의 관리자 승인·수정 흐름에서 확정한다. 로컬에서 시험한 변경은 자동으로 AWS에 전달하지 않는다.
+- 로컬과 AWS 사이의 DB 자동 동기화는 하지 않는다. 로컬 전체 덤프로 AWS DB를 덮어쓰지 않는다.
+- 스키마 변경은 새 Flyway 마이그레이션으로 전달한다. 장소 데이터를 변경하는 SQL은 AWS의 승인·수정 결과와 충돌하는지 먼저 검토한다. 배포 성공이 로컬 데이터의 동기화를 뜻하지 않는다.
+- 대량 장소 추가·갱신 도구는 실제 필요가 생기면 별도로 설계한다. 그때 장소 식별 방법과 기존 검수 정보 보존 규칙을 정한다.
+
+이 절은 운영 정책의 합의다. AWS에서 관리자 로그인·승인·수정까지 실제로 검증했다는 의미는 아니며, 해당 연동 검증은 별도로 진행한다.
+
 ## 핵심 파일 두 개
 
 - `.github/workflows/deploy-test.yml`: Java 25로 테스트·JAR 생성 → SSH로 릴리스 전송 → 서버 스크립트 실행.
@@ -20,7 +31,7 @@
 1. Lightsail 고정 IP를 연결하고 SSH로 정상 접속하는지 확인한다. IP를 바꿨다면 아래 GitHub 값도 변경한다.
 2. Ubuntu에서 `sudo -n docker info >/dev/null`이 성공해야 한다. 워크플로는 비대화형이므로 sudo 비밀번호를 입력할 수 없다.
 3. `command -v bash flock gzip curl python3 sha256sum`으로 도구를 확인한다.
-4. 기존 SSH 개인키를 채팅이나 저장소에 올리지 않는다. GitHub 배포용 SSH 키를 별도로 생성해 서버의 `~/.ssh/authorized_keys`에 공개키만 등록하는 방법을 권장한다. 실제 키 생성·등록은 사용자와 다음 단계에서 진행한다.
+4. 기존 SSH 개인키를 채팅이나 저장소에 올리지 않는다. GitHub 배포용 SSH 키를 별도로 생성해 서버의 `~/.ssh/authorized_keys`에 공개키만 등록한다. 사용자 확인 기준으로 배포용 키 등록과 직접 접속 시험은 완료했다.
 5. 서버 방화벽의 SSH 규칙은 Actions 실행기에서도 접근 가능해야 한다. 개인 PC IP만 허용했다면 연결되지 않는다. 현재 규칙을 확인한 뒤 실행기 접근 방식을 정한다. self-hosted runner를 이 2GB 앱 서버에 설치해서 빌드를 함께 돌리지 않는다.
 
 서버에서 호스트 공개키를 확인하는 명령(개인키 아님):
@@ -46,7 +57,7 @@ DB 비밀번호·Kakao/SBIZ 키는 이미 서버의 `.env.*`에 있으므로 Act
 
 파일이 기본 브랜치 `main`에 반영돼야 Actions 탭의 수동 실행 버튼을 사용할 수 있다. Actions → Deploy test server → Run workflow → main. 다른 브랜치는 실행을 건너뛴다. [GitHub 수동 실행 문서](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 
-서버를 직접 변경할 수 있는 Actions 실행은 개인키·네트워크·호스트 검증을 준비한 뒤 진행한다. 이 문서를 만든 시점에는 GitHub secrets 등록, 원격 push, 실제 Actions 배포를 수행하지 않았다.
+서버를 직접 변경할 수 있는 Actions 실행은 개인키·네트워크·호스트 검증을 준비한 뒤 진행한다. 2026-09-17 사용자 확인 기준으로 `test` 환경의 `main` 제한과 secrets 4개 등록을 완료했고, SSH 인증 문제 해결 후 재실행한 Actions가 초록색 성공으로 종료됐다. 이 기록은 사용자의 실행 결과 보고에 근거하며 원격 로그를 별도로 조회한 검증은 아니다.
 
 ## 배포 후 서버 파일
 
@@ -86,7 +97,27 @@ DB 백업은 같은 서버 디스크에만 남기므로 디스크 장애 대비 
 - actionlint 1.7.7로 워크플로 문법·표현식 검사 통과(shellcheck/pyflakes 검사는 제외).
 - 네트워크 없는 컨테이너에서 Docker·curl을 가짜 명령으로 대체한 흐름 시험: 성공, 백업 실패, Flyway 실패, API 확인 실패 4개 통과.
 - 이 시험은 새 배포 스크립트의 제어 흐름 검사이며 실제 SSH 전송·실제 DB 백업 복원·GitHub Actions 실행의 성공을 보장하지 않는다. 기존 컨테이너 통합 시험은 deployment-rehearsal-2026-09-17.md 참조.
-- GitHub 등록·원격 배포는 미실행. 다음 단계는 `test` 환경과 접속 secret 설정이다.
+- 후속 실제 실행: 사용자 보고 기준 GitHub Actions 배포 성공. 로컬 시험과 실제 실행의 확인 근거를 구분하며, 관리자 API 연동과 외부 HTTPS 접속 검증은 별도다.
+
+## 2026-09-18 외부 HTTPS 연결 확인
+
+이 절의 최신 실행 상태는 위 준비 당시 기록보다 우선한다. 확인 근거는 사용자가 전달한 콘솔 화면과 실제 명령 출력이며, 원격 서버 설정 전체를 별도로 감사한 것은 아니다.
+
+- API 기본 주소: `https://api.djustamp.com`.
+- Lightsail 고정 IPv4: `43.202.206.209` (기존 임시 IP `43.201.83.208` 대체). 사용자가 GitHub `DEPLOY_HOST` 및 `DEPLOY_KNOWN_HOSTS` 수정 완료를 보고했다. IP 변경 후 Actions 재실행은 미확인.
+- DNS: Lightsail의 `djustamp.com` 영역에 `api` A 레코드 설정. 등록 도메인의 네임서버를 해당 영역의 4개 값으로 변경했다. 도메인 만료일은 2026-12-25이며 자동 갱신은 비활성으로 표시됐다.
+- Ubuntu Nginx 1.24.0이 외부 요청을 `127.0.0.1:8080`으로 전달한다. 안내한 설정은 업로드 허용 크기 30m, Host 및 전달 헤더, 응답 대기 60초다.
+- Certbot 2.9.0으로 인증서 발급 및 Nginx 적용 성공. 초기 인증서 만료일 2026-12-17, 출력상 자동 갱신 작업 등록 완료. `certbot renew --dry-run` 결과는 아직 받지 않았다.
+- 외부 Windows에서 `--resolve`로 IP를 지정한 HTTPS 추천 요청 HTTP 200을 확인했다. DNS 조회 실패가 이어졌으나 Windows DNS 캐시 비우기 후 시스템 조회에서 새 IP가 반환됐다. 이어서 **우회 옵션 없는 일반 HTTPS 요청도 HTTP 200, success=true, 후보 5개**로 성공했다. 모든 재귀 DNS 서버의 반영 완료를 뜻하지는 않는다.
+- 팀원에게 기본 주소 전달 가능. 웹 연동 시 실제 프론트 origin에 맞춘 CORS 확인은 별도이며, HTTPS 관리자 사용 전 Secure 쿠키·프록시 전달 설정 확인도 남아 있다.
+
+### 관리자 확인과 남은 테스트 데이터
+
+사용자가 AWS에 별도의 ACTIVE/SUPER_ADMIN 계정을 생성하고 로그인·권한 조회·제보 목록(39건)·39번 상세 조회·로그아웃 성공을 확인했다. 비밀번호와 해시는 기록하지 않는다. 실제 승인·수정 검증은 사용자의 요청으로 중단했다.
+
+- 테스트 전 개수: curated_place 39, place_identity 39, curated_place_station 86, place_submission 39.
+- 서버 백업: `~/meetudy/backups/before-admin-test-fpyV778J.sql.gz`, 사용자 출력상 43KB, gzip 검사 및 Dump completed 확인. 복원 시험은 미실행.
+- 테스트 제보 **40번**은 HTTP 201/PENDING으로 생성됐으며 아직 정리하지 않았다. 테스트 식별자는 `99951311198240017353751589122024`. 승인하지 않았고, 향후 정리 시 ID·식별자·상태를 확인해 해당 테스트 제보와 종속 데이터만 대상으로 한다. 서버 전체 DB를 복원하지 않는다.
 
 ## 학습 포인트
 

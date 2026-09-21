@@ -56,6 +56,7 @@ class RabbitMqConsumerIntegrationTest {
             } finally {
                 listener.stop();
                 admin.deleteQueue(queue);
+                admin.deleteQueue(queue + ".dlq");
             }
         }
     }
@@ -82,17 +83,72 @@ class RabbitMqConsumerIntegrationTest {
                 context.getBean(NotificationJobPublisher.class).publish(43);
                 listener.start();
                 assertTrue(entered.await(10, TimeUnit.SECONDS));
-                listener.stop(); // 종료 유예를 넘긴 미확인 메시지는 채널 종료로 큐에 반환된다.
-                release.countDown();
-                assertTrue(finished.await(5, TimeUnit.SECONDS));
+                listener.stop();
+                // stop은 캐시 채널의 물리 종료 완료를 보장하지 않는다. 처리기를 풀기 전에 연결을 끊어
+                // 정상 반환 ACK와 채널 종료의 경쟁 없이 실제 미확인 전달의 복구를 검증한다.
+                context.getBean(org.springframework.amqp.rabbit.connection.CachingConnectionFactory.class).resetConnection();
                 var returned = context.getBean(RabbitTemplate.class).receive(queue, 5000);
                 assertNotNull(returned);
                 assertTrue(returned.getMessageProperties().isRedelivered());
                 assertEquals("43", returned.getMessageProperties().getMessageId());
+                assertNull(context.getBean(RabbitTemplate.class).receive(queue + ".dlq"));
+                // 브로커에서 재전달을 관찰할 때까지 이전 처리기는 정상 반환하지 않는다.
+                release.countDown();
+                assertTrue(finished.await(5, TimeUnit.SECONDS));
             } finally {
                 release.countDown();
                 listener.stop();
                 admin.deleteQueue(queue);
+                admin.deleteQueue(queue + ".dlq");
+            }
+        }
+    }
+
+    @Test
+    void invalidMissingAndTransientFailuresAreIsolatedWhileHealthyMessageContinues() throws Exception {
+        String queue = "integration.quarantine." + UUID.randomUUID();
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var healthy = new CompletableFuture<Long>();
+        try (var context = context(queue, id -> {
+            calls.incrementAndGet();
+            if (id == 41) throw new com.example.demo.common.exception.BusinessException(
+                    com.example.demo.common.exception.ErrorCode.NOTIFICATION_JOB_NOT_FOUND);
+            if (id == 42) throw new org.springframework.dao.DataAccessResourceFailureException("simulated outage");
+            healthy.complete(id);
+        })) {
+            var admin = context.getBean(RabbitAdmin.class);
+            var listener = context.getBean(SimpleMessageListenerContainer.class);
+            var template = context.getBean(RabbitTemplate.class);
+            try {
+                byte[] malformed = "{\"jobId\":null}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                template.send("", queue, org.springframework.amqp.core.MessageBuilder.withBody(malformed)
+                        .setDeliveryMode(org.springframework.amqp.core.MessageDeliveryMode.PERSISTENT).build());
+                var publisher = context.getBean(NotificationJobPublisher.class);
+                publisher.publish(41);
+                publisher.publish(42);
+                publisher.publish(43);
+                listener.start();
+                assertEquals(43L, healthy.get(10, TimeUnit.SECONDS));
+                listener.stop();
+                assertEquals(3, calls.get(), "형식 오류는 처리기로 전달하지 않고 실패도 즉시 재호출하지 않는다");
+                assertEquals(3, admin.getQueueInfo(queue + ".dlq").getMessageCount());
+                assertEquals(0, admin.getQueueInfo(queue + ".dlq").getConsumerCount());
+                for (int i = 0; i < 3; i++) {
+                    var isolated = template.receive(queue + ".dlq", 5000);
+                    assertNotNull(isolated);
+                    if (i == 0) assertArrayEquals(malformed, isolated.getBody());
+                    else assertEquals(Integer.toString(40 + i), isolated.getMessageProperties().getMessageId());
+                    var death = isolated.getMessageProperties().getXDeathHeader().getFirst();
+                    assertEquals("rejected", death.get("reason").toString());
+                    assertEquals(queue, death.get("queue").toString());
+                    assertEquals(1L, ((Number) death.get("count")).longValue());
+                }
+                assertNull(template.receive(queue));
+                assertNull(template.receive(queue + ".dlq"));
+            } finally {
+                listener.stop();
+                admin.deleteQueue(queue);
+                admin.deleteQueue(queue + ".dlq");
             }
         }
     }

@@ -45,6 +45,7 @@ class NotificationSubmissionMysqlIntegrationTest {
     }
 
     @AfterEach void cleanup() {
+        for (long id : inserted) jdbc.update("DELETE FROM submission_notification_receipt WHERE submission_id=?", id);
         for (long id : inserted) jdbc.update("DELETE FROM place_submission WHERE id=?", id);
         inserted.clear();
         jdbc.update("DELETE FROM submission_notification_activation WHERE id=1");
@@ -82,6 +83,44 @@ class NotificationSubmissionMysqlIntegrationTest {
                 SubmitterType.ANONYMOUS, ReviewStatus.PENDING, start, end);
     }
 
+    @Test void reproducesLateCommitMissingFromNextTimeWindow() throws Exception {
+        // 서로 다른 DB 연결: 한쪽의 저장은 미커밋 상태로 두고 다른 쪽에서 집계한다.
+        try (var writer = Objects.requireNonNull(jdbc.getDataSource()).getConnection()) {
+            writer.setAutoCommit(false);
+            try {
+                try (var statement = writer.prepareStatement("""
+                        INSERT INTO place_submission(submitted_name, submitted_road_address,
+                            power_level, submitter_type, submission_status, created_at)
+                        VALUES ('늦은 커밋 검증', '검증 주소', 'FEW', 'ANONYMOUS', 'PENDING', ?)
+                        """, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setTimestamp(1, java.sql.Timestamp.valueOf(end.minusSeconds(1)));
+                    statement.executeUpdate();
+                    try (var keys = statement.getGeneratedKeys()) {
+                        assertTrue(keys.next());
+                        inserted.add(keys.getLong(1));
+                    }
+                }
+                assertEquals(0, count(), "집계 시점에는 미커밋 제보가 보이지 않는다");
+                writer.commit();
+                assertEquals(1, count(), "늦게 커밋된 제보는 이미 종료한 범위에 속한다");
+                assertEquals(0, submissions.countBySubmitterTypeAndStatusAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+                        SubmitterType.ANONYMOUS, ReviewStatus.PENDING, end, end.plusDays(1)),
+                        "다음 날 시작점을 전진시키면 이 제보는 다시 집계되지 않는다");
+                assertEquals(inserted, submissions.findUnnotifiedSubmissionIds(start, end.plusDays(1)),
+                        "새 집계는 활성화 이후 미통지 ID를 찾으므로 늦은 커밋도 포함한다");
+            } finally { writer.rollback(); }
+        }
+    }
+
+    @Test void preservesFractionalCreationTimeAfterMigration() {
+        var original = start.plusNanos(123_456_000);
+        long id = add(original, SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
+        var stored = jdbc.queryForObject("SELECT created_at FROM place_submission WHERE id=?", LocalDateTime.class, id);
+        assertEquals(original, stored);
+        assertTrue(submissions.findUnnotifiedSubmissionIds(original.plusNanos(1000), end).isEmpty());
+        assertEquals(java.util.List.of(id), submissions.findUnnotifiedSubmissionIds(original, end));
+    }
+
     @Test void actualQueryIncludesStartExcludesEndAndFiltersReviewAndSubmitter() {
         add(start.minusSeconds(1), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
         add(start, SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
@@ -109,6 +148,7 @@ class NotificationSubmissionMysqlIntegrationTest {
         var now = jdbc.queryForObject("SELECT TIMESTAMPADD(HOUR,9,UTC_TIMESTAMP(6))", LocalDateTime.class);
         var finish = now.minusMinutes(1).withNano(0);
         var begin = finish.minusHours(1);
+        jdbc.update("INSERT INTO submission_notification_activation VALUES(1,?)", begin);
         add(begin, SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
         add(finish.minusSeconds(1), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
         add(finish, SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
@@ -118,9 +158,76 @@ class NotificationSubmissionMysqlIntegrationTest {
         try {
             var sender = new FakeNotificationSender();
             new NotificationJobHandler(new NotificationJobExecutionService(jobs, manager), jobs, submissions,
-                    sender, manager, 60).handle(id);
+                    summary -> {
+                        sender.send(summary);
+                        // 집계 후 전송 중 새로 커밋된 제보를 성공 목록에 섞어 기록하면 안 된다.
+                        add(begin.plusMinutes(10), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
+                        return true;
+                    }, manager, 60).handle(id);
             assertEquals(2, sender.received().getFirst().count());
             assertEquals(SubmissionNotificationJob.Status.SUCCEEDED, jobs.findById(id).orElseThrow().getStatus());
-        } finally { jdbc.update("DELETE FROM submission_notification_job WHERE id=?", id); }
+            assertEquals(2, submissions.findUnnotifiedSubmissionIds(begin, finish.plusSeconds(1)).size(), "종료 경계와 전송 도중 커밋된 제보는 미통지로 남는다");
+        } finally {
+            jdbc.update("DELETE FROM submission_notification_receipt WHERE job_id=?", id);
+            jdbc.update("DELETE FROM submission_notification_job WHERE id=?", id);
+        }
+    }
+
+    @Test void scheduleIncludesYesterdayUnnotifiedSubmissionAndCompletesWithFakeSender() {
+        var now = jdbc.queryForObject("SELECT TIMESTAMPADD(HOUR,9,UTC_TIMESTAMP(6))", LocalDateTime.class);
+        var finish = now.minusMinutes(1);
+        var activated = finish.minusDays(2);
+        jdbc.update("INSERT INTO submission_notification_activation VALUES(1,?)", activated);
+        long oldSubmission = add(finish.minusDays(1).minusMinutes(1), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
+        var jobs = new JpaRepositoryFactory(SharedEntityManagerCreator.createSharedEntityManager(factory.getObject()))
+                .getRepository(SubmissionNotificationJobRepository.class);
+        long oldJob = new TransactionTemplate(manager).execute(tx -> jobs.saveAndFlush(
+                SubmissionNotificationJob.pending(activated, finish.minusDays(1))).getId());
+        jdbc.update("UPDATE submission_notification_job SET status='FAILED',next_attempt_at=NULL WHERE id=?", oldJob);
+        var activation = org.mockito.Mockito.mock(NotificationActivationService.class);
+        org.mockito.Mockito.when(activation.dueWindow()).thenReturn(java.util.Optional.of(
+                new NotificationWindowPlanner.Window(activated, finish)));
+        var sender = new FakeNotificationSender();
+        var handler = new NotificationJobHandler(new NotificationJobExecutionService(jobs, manager),
+                jobs, submissions, sender, manager, 120);
+        var publisher = org.mockito.Mockito.mock(NotificationJobPublisher.class);
+        org.mockito.Mockito.doAnswer(call -> { handler.handle(call.getArgument(0)); return null; })
+                .when(publisher).publish(org.mockito.ArgumentMatchers.anyLong());
+        try {
+            var schedule = new NotificationSchedule(activation,
+                    new NotificationJobDispatchService(jobs, publisher, manager),
+                    new NotificationJobRepublishService(jobs, publisher, manager));
+            schedule.tick();
+            schedule.tick();
+            assertEquals(1, sender.received().size());
+            assertEquals(1, sender.received().getFirst().count());
+            long newJob = jobs.findByWindowEnd(finish).orElseThrow().getId();
+            assertEquals(newJob, jdbc.queryForObject("SELECT job_id FROM submission_notification_receipt WHERE submission_id=?", Long.class, oldSubmission));
+            assertEquals(SubmissionNotificationJob.Status.SUCCEEDED, jobs.findById(newJob).orElseThrow().getStatus());
+        } finally {
+            jdbc.update("DELETE FROM submission_notification_receipt WHERE submission_id=?", oldSubmission);
+            jdbc.update("DELETE FROM submission_notification_job WHERE window_end=? OR id=?", finish, oldJob);
+        }
+    }
+
+    @Test void receiptInsertFailureRollsBackJobCompletionAndEarlierReceipts() {
+        var now = jdbc.queryForObject("SELECT TIMESTAMPADD(HOUR,9,UTC_TIMESTAMP(6))", LocalDateTime.class);
+        long submission = add(now.minusMinutes(2), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
+        var jobs = new JpaRepositoryFactory(SharedEntityManagerCreator.createSharedEntityManager(factory.getObject()))
+                .getRepository(SubmissionNotificationJobRepository.class);
+        long job = new TransactionTemplate(manager).execute(tx -> jobs.saveAndFlush(
+                SubmissionNotificationJob.pending(now.minusHours(1), now.minusMinutes(1))).getId());
+        try {
+            var service = new NotificationJobExecutionService(jobs, manager);
+            var owner = service.tryAcquire(job).orElseThrow();
+            // 수동 RepositoryFactory에는 Boot의 예외 변환기가 없어 Hibernate 원본 예외를 확인한다.
+            assertThrows(org.hibernate.exception.ConstraintViolationException.class,
+                    () -> service.completeDelivered(owner, List.of(submission, Long.MAX_VALUE)));
+            assertEquals(SubmissionNotificationJob.Status.PROCESSING, jobs.findById(job).orElseThrow().getStatus());
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM submission_notification_receipt WHERE job_id=?", Integer.class, job));
+        } finally {
+            jdbc.update("DELETE FROM submission_notification_receipt WHERE job_id=?", job);
+            jdbc.update("DELETE FROM submission_notification_job WHERE id=?", job);
+        }
     }
 }

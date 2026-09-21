@@ -32,6 +32,7 @@ class PlaceSubmissionServiceTest {
     }
 
     PlaceSubmissionServiceTest() {
+        when(submissions.currentDatabaseTime()).thenReturn(java.time.LocalDateTime.of(2026,9,21,12,0,0,123456000));
         when(transactions.getTransaction(any(TransactionDefinition.class))).thenAnswer(invocation -> new SimpleTransactionStatus());
     }
 
@@ -62,6 +63,7 @@ class PlaceSubmissionServiceTest {
         var captured = ArgumentCaptor.forClass(PlaceSubmission.class);
         verify(submissions, times(2)).saveAndFlush(captured.capture());
         var stored = captured.getValue();
+        assertEquals(java.time.LocalDateTime.of(2026,9,21,12,0,0,123456000), stored.getCreatedAt());
         assertNull(stored.getSubmittedName());
         assertNull(stored.getSubmittedRoadAddress());
         assertNull(stored.getSubmittedLatitude());

@@ -1,3 +1,9 @@
+> **2026-09-21 Slack 전송기 구현:** Incoming Webhook 실제 Sender를 추가하고 로컬 HTTP 서버 포함 단위 테스트 56개를 통과했다. 실제 URL 조회·Slack 호출·운영 활성화는 미수행. NOTIFICATION_SLACK_ENABLED도 기본 false다. 다음은 AWS 환경변수/DB 권한/큐 전환 준비와 실제 전송 시점 합의. docs/notification-handoff-2026-09-20.md 참조.
+
+> **2026-09-21 오류 격리 완료:** 처리 예외는 정상 큐 이름 + .dlq에 보관하며 자동 복귀하지 않는다. 종료 중 미완료 메시지는 재전달하고 DB 미완료 작업은 기존 스케줄러가 복구한다. 단위 47개 + DB/큐 통합 15개 + RabbitMQ 8개 = 70개 통과. 실제 Slack·운영 활성화·기존 큐 변경은 미수행, 기본 OFF. 다음은 실제 Slack Sender 구현과 운영 큐 전환 준비. docs/notification-handoff-2026-09-20.md 참조.
+
+> **2026-09-21 자동 실행 연결:** 한국 시간 20시 작업 생성·10분 이내 재시도·다음 날 미통지 제보 재집계 연결 완료. 5초마다 확인하며 V20 발행 예약으로 최소 2분 간격을 보장한다. 단위 46개 + DB/큐 통합 15개 = 61개 통과. V20은 검증 DB에만 적용했다. 실제 Slack·운영 활성화는 하지 않았으며 messaging/consumer/scheduling 모두 기본 OFF. 다음은 오류 메시지 격리. [알림 인수인계](docs/notification-handoff-2026-09-20.md)를 따른다.
+
 > **2026-09-20 알림 작업:** Slack 알림 메시지 전송 틀 설계 중. 실제 Slack 전송·운영 활성화·자동 실행은 미완료이며 기본 OFF다. 현재 구현, 검증 44개, 다음 작업은 [알림 인수인계](docs/notification-handoff-2026-09-20.md)를 먼저 확인한다.
 
 > **2026-09-15 동명이인 허용:** 같은 모임의 닉네임·출발역 중복 허용, 참가자 id로 식별. V15 실제 적용 완료, 모임 추천은 participants·arrivals·worst에 participantId/nickname/station 제공. 과거 닉네임 UNIQUE·약한 엔티티 설명보다 이 합의를 우선한다. 기존 닉네임 정책은 당시 기록이며 사용자 오답이 아니다. 관련 검증은 docs/participant-identity-2026-09-15.md 참조.
@@ -7,6 +13,8 @@
 > **2026-09-15 최신 구현:** 관리자 승인·DB 사진 저장·선택 설명을 구현했다. 계약·검증·남은 범위는 [승인·사진 구현 기록](docs/admin-approval-photo-2026-09-15.md)를 우선한다. 외부 저장소는 사용하지 않는다.
 
 # Midpoint Finder — Meetudy Backend
+
+> **2026-09-17 배포·데이터 정책:** AWS에서 관리자가 승인·수정한 장소 정보를 우선한다. 로컬 DB 전체를 서버에 덮어쓰지 않는다. 수동 GitHub Actions 배포 파일을 준비했으며, 실제 Actions 연결·배포 검증 상태와 설정 절차는 [테스트 서버 수동 배포](docs/manual-deployment-2026-09-17.md)를 따른다.
 
 지하철 기반 중간지점 찾기 서비스. 참가자들의 출발역으로 이동시간을 비교하고 주변 장소를 추천한다.
 GDGoC DJU 팀 프로젝트이며 아래 상태는 **2026-09-15 기준**이다. 구현·로컬 검증 완료는 프론트 연동·운영 배포 완료와 다르다.

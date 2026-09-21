@@ -60,6 +60,22 @@ public class NotificationJobExecutionService {
 
     public record Execution(long jobId, String token) { }
 
+    /** 토큰 검사·작업 완료·전송된 ID 기록은 함께 커밋하거나 함께 롤백한다. */
+    public boolean completeDelivered(Execution execution, java.util.List<Long> ids) {
+        if (execution == null || execution.jobId() <= 0 || execution.token() == null || execution.token().length() != 36
+                || ids == null || ids.isEmpty() || new java.util.HashSet<>(ids).size() != ids.size()
+                || ids.stream().anyMatch(id -> id == null || id <= 0)) throw new BusinessException(ErrorCode.INVALID_PARAMETER);
+        try {
+            return transactions.execute(tx -> {
+                if (jobs.completeExecution(execution.jobId(), execution.token(), "SUCCEEDED") != 1) return false;
+                for (long id : ids) jobs.recordDelivered(id, execution.jobId());
+                return true;
+            });
+        } catch (DataAccessException ex) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR);
+        }
+    }
+
     public boolean beginAttempt(Execution execution) {
         if (execution == null || execution.jobId() <= 0 || execution.token() == null
                 || execution.token().length() != 36) throw new BusinessException(ErrorCode.INVALID_PARAMETER);

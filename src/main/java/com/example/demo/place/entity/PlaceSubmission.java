@@ -119,8 +119,14 @@ public class PlaceSubmission {
     @Column(name = "rejection_reason", length = 500)
     private String rejectionReason;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, columnDefinition = "DATETIME(6)")
     private LocalDateTime createdAt;
+
+    /** 알림 활성화와 동일한 DB 한국 시각을 새 접수의 기준으로 사용한다. */
+    public void recordReceiptTime(LocalDateTime time) {
+        if (id != null || time == null || time.getNano() % 1000 != 0) throw invalid("접수 시각이 올바르지 않다");
+        createdAt = time;
+    }
 
     /** JPA 전용. 애플리케이션에서는 제출 경로에 맞는 builder를 사용한다. */
     protected PlaceSubmission() {

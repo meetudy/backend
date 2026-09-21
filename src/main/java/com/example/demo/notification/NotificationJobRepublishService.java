@@ -16,7 +16,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 /**
- * 역할: 기한 내 대기 작업과 만료 실행권 작업을 한 배치 재발행한다. 자동 실행은 후속이다.
+ * 역할: 기한 내 대기 작업과 만료 실행권 작업을 한 배치 재발행한다. 스케줄러가 반복 호출한다.
  * 발행 성공은 Slack 완료가 아니므로 상태·전송 시도 횟수를 변경하지 않는다.
  */
 @Service
@@ -26,6 +26,7 @@ public class NotificationJobRepublishService {
     private final NotificationJobPublisher publisher;
     private final TransactionTemplate reads;
     private final Clock clock;
+    private final TransactionTemplate reservations;
 
     @org.springframework.beans.factory.annotation.Autowired
     public NotificationJobRepublishService(SubmissionNotificationJobRepository jobs,
@@ -44,6 +45,9 @@ public class NotificationJobRepublishService {
         reads.setReadOnly(true);
         // 배치 조회와 발행 직전 조회를 분리하여 이전 영속성 컨텍스트의 상태를 재사용하지 않는다.
         reads.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        reservations = new TransactionTemplate(manager);
+        reservations.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        reservations.setTimeout(5);
     }
 
     public Result republishDue(int limit) {
@@ -58,6 +62,10 @@ public class NotificationJobRepublishService {
                 // 앞선 발행이 지연되는 동안 기한이 지나거나 상태가 바뀔 수 있어 매번 다시 확인한다.
                 var job = reads.execute(tx -> jobs.findById(id).orElse(null));
                 if (!eligible(job, LocalDateTime.now(clock))) {
+                    skipped++;
+                    continue;
+                }
+                if (reservations.execute(tx -> jobs.reservePublication(id)) != 1) {
                     skipped++;
                     continue;
                 }
