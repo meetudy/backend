@@ -1,3 +1,5 @@
+// 2026-09-21: 알림 V20 적용. 기존 모델은 미구현 목표 확장(별점/유형/대화 가능/제보 공통 FK)을 포함한다.
+// place_identity V13, image_data 사진/설명 V14, 닉네임 중복 허용 V15는 적용. 아래 날짜별 V11 문구는 역사 기록.
 // =============================================================
 // 2026-09-12 목표: 공통 장소·통합 제보·사진·익명 평가·추가 시설. 실제 DB/JPA V11 미변경.
 // 공통 식별 확장 목표 정의. 실제 DB는 V11, 회원/개인 찜 테이블은 추가하지 않음.
@@ -121,8 +123,8 @@ Ref: participant.room_id > room.id [delete: cascade]
 
 Table curated_place {
   conversation_status varchar(20) [not null, default: 'UNKNOWN', note: 'UNKNOWN / AVAILABLE / UNAVAILABLE']
-  description text [note: '목표: 승인된 공개 설명. NULL 가능, 길이 상한 후속']
-  place_identity_id      bigint       [not null, unique, note: '목표 설계: 공통 장소 식별 FK. DB 미적용']
+  description text [note: 'V14 적용: 승인된 공개 설명, NULL 가능']
+  place_identity_id      bigint       [not null, unique, note: 'V13 적용: 공통 장소 식별 FK']
   id                     bigint       [pk, increment]
   name                   varchar(100) [not null]
   road_address           varchar(200)
@@ -168,7 +170,7 @@ Table curated_place {
   '''
 }
 
-// 2026-09-11 목표 설계. 현행 V11에는 없으며 마이그레이션/JPA 미적용.
+// place_identity: V13 적용.
 Table place_identity {
   id bigint [pk, increment]
   kakao_place_id varchar(32) [unique, note: '선택적 외부 연결 ID. NULL 가능. 카카오 기본정보는 저장하지 않음']
@@ -268,7 +270,7 @@ Table place_submission {
   reviewed_by_admin_id        bigint
   reviewed_at                 datetime
   rejection_reason            varchar(500)
-  created_at                  datetime     [not null]
+  created_at                  "datetime(6)"     [not null]
 
   indexes {
     (submission_status, created_at) [name: 'idx_place_submission_pending']
@@ -307,15 +309,16 @@ Ref: place_submission.place_identity_id > place_identity.id [delete: restrict]
 Table place_submission_photo {
   id bigint [pk, increment]
   submission_id bigint [not null]
-  storage_key text [not null, note: '파일 저장소 키. 길이/형식은 후속 확정']
+  image_data mediumblob [not null, note: 'V14 적용. JPEG 1~5000000바이트, DB 저장']
   display_order int [not null]
   indexes {
     (submission_id, display_order) [unique]
   }
   checks {
     `display_order BETWEEN 1 AND 5` [name: 'chk_submission_photo_order']
+    `OCTET_LENGTH(image_data) BETWEEN 1 AND 5000000` [name: 'chk_submission_photo_size']
   }
-  Note: '목표·DB 미적용. 제보 승인 상태에 따라 공개. 승인순 누적, 제보 내 표시순. 첫 사진이 대표.'
+  Note: 'V14 적용. 제보 승인 상태에 따라 공개. 승인순 누적, 제보 내 표시순. 첫 사진이 대표.'
 }
 Ref: place_submission_photo.submission_id > place_submission.id [delete: restrict]
 Ref: place_submission.reviewed_by_admin_id      > admin.id         [delete: restrict]
@@ -390,4 +393,41 @@ Ref: place_submission.id - place_submission_lookup.submission_id [delete: cascad
 TableGroup "제안·제보 승인" {
   place_submission_photo
   admin
+}
+
+// V16~V20: 실제 적용된 알림 구조. 시각은 한국 로컬 DATETIME(6).
+Table submission_notification_activation {
+  id tinyint [pk, not null]
+  activated_at "datetime(6)" [not null]
+  checks { `id = 1` [name: 'ck_submission_notification_activation_singleton'] }
+}
+Table submission_notification_job {
+  id bigint [pk, increment, not null]
+  window_start "datetime(6)" [not null]
+  window_end "datetime(6)" [not null, unique]
+  status varchar(20) [not null]
+  attempt_count int [not null, default: 0]
+  next_attempt_at "datetime(6)"
+  execution_token varchar(36)
+  lease_until "datetime(6)"
+  publish_not_before "datetime(6)"
+  indexes { (status, next_attempt_at) [name: 'idx_submission_notification_due'] }
+  checks {
+    `window_start < window_end` [name: 'ck_submission_notification_window']
+    `attempt_count >= 0` [name: 'ck_submission_notification_attempts']
+    `status IN ('PENDING','RETRY_WAIT','PROCESSING','SUCCEEDED','FAILED','EMPTY')` [name: 'ck_submission_notification_status']
+    `(status IN ('PENDING','RETRY_WAIT') AND next_attempt_at IS NOT NULL) OR (status IN ('PROCESSING','SUCCEEDED','FAILED','EMPTY') AND next_attempt_at IS NULL)` [name: 'ck_submission_notification_next_attempt']
+    `(status = 'PROCESSING' AND execution_token IS NOT NULL AND lease_until IS NOT NULL) OR (status <> 'PROCESSING' AND execution_token IS NULL AND lease_until IS NULL)` [name: 'ck_submission_notification_lease']
+  }
+}
+Table submission_notification_receipt {
+  submission_id bigint [pk, not null]
+  job_id bigint [not null]
+}
+Ref: place_submission.id - submission_notification_receipt.submission_id [delete: restrict]
+Ref: submission_notification_receipt.job_id > submission_notification_job.id [delete: restrict]
+TableGroup "일별 제보 알림 (V20 적용)" {
+  submission_notification_activation
+  submission_notification_job
+  submission_notification_receipt
 }

@@ -1,3 +1,7 @@
+> **2026-09-21 AWS 테스트 서버 확인:** 사용자 제공 터미널 결과와 수신 확인에 따라 V19·V20 적용, 알림 테이블 쓰기 권한, RabbitMQ 정상 기동, 실제 Slack Webhook 수신, 알림 플래그 4개 true 및 정상 큐 소비자 1개를 확인했다. 코드의 기본값 false와 서버 설정 true는 구분한다. 최초 활성화 시각은 DB에 보존하는 정책이다. 첫 정기 20시 작업의 생성→소비→완료 기록까지의 전체 검증은 아직 남아 있다. 아래 날짜별 미적용·OFF 기록은 당시 이력이다.
+
+[현재 알림 계약](docs/notification-current-contract.md)
+
 > **2026-09-21 Slack 전송기 구현:** Incoming Webhook 실제 Sender를 추가하고 로컬 HTTP 서버 포함 단위 테스트 56개를 통과했다. 실제 URL 조회·Slack 호출·운영 활성화는 미수행. NOTIFICATION_SLACK_ENABLED도 기본 false다. 다음은 AWS 환경변수/DB 권한/큐 전환 준비와 실제 전송 시점 합의. docs/notification-handoff-2026-09-20.md 참조.
 
 > **2026-09-21 오류 격리 완료:** 처리 예외는 정상 큐 이름 + .dlq에 보관하며 자동 복귀하지 않는다. 종료 중 미완료 메시지는 재전달하고 DB 미완료 작업은 기존 스케줄러가 복구한다. 단위 47개 + DB/큐 통합 15개 + RabbitMQ 8개 = 70개 통과. 실제 Slack·운영 활성화·기존 큐 변경은 미수행, 기본 OFF. 다음은 실제 Slack Sender 구현과 운영 큐 전환 준비. docs/notification-handoff-2026-09-20.md 참조.
@@ -92,7 +96,7 @@ docker compose up -d
 
 - DB 호스트 포트는 기본 3307. `bootRun`은 `.env`를 읽어 런타임 환경변수로 전달한다. IntelliJ 직접 실행은 환경변수를 별도로 설정한다.
 - 현재 Flyway 자동 실행은 OFF이며 별도 `.env.migration`과 `dbMigrate`로 적용한다. 새 DB는 런타임·마이그레이션 계정을 준비한 뒤 정식 마이그레이션을 실행한다. 기존 데이터가 든 볼륨은 삭제하지 않는다.
-- DB 적용: `.\gradlew.bat dbMigrate`. 현재 적용 버전 V13. 계정 권한 준비는 `scripts/provision-db-accounts.ps1` 참조.
+- DB 적용: `.\gradlew.bat dbMigrate`. AWS 테스트 서버 확인 버전 V20(로컬 DB 적용 상태와 구분). 계정 권한 준비는 `scripts/provision-db-accounts.ps1` 참조.
 - Swagger: `http://localhost:8080/swagger-ui.html`, OpenAPI: `http://localhost:8080/v3/api-docs`.
 - 모임/보안 테스트: `.\gradlew.bat test --tests 'com.example.demo.meeting.*' --tests 'com.example.demo.admin.*'`.
 - 휴대폰의 localhost는 PC가 아니다. 개발 PC의 LAN 주소를 사용한다. 운영 CORS 주소와 관리자 쿠키·CSRF 처리는 배포 전에 확인한다.

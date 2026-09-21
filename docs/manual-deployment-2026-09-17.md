@@ -1,3 +1,5 @@
+> **2026-09-21 알림 배포 확인:** 사용자 터미널 결과 기준 V20 적용·RabbitMQ 기동·Slack Webhook 수신·알림 플래그 4개 true 및 소비자 연결 확인. 첫 정기 전체 실행은 후속 확인. [.env.app·권한·큐 확인 기록](notification-aws-readiness-2026-09-21.md)을 따른다.
+
 # Lightsail 테스트 서버 수동 GitHub Actions 배포
 
 ## 범위와 합의

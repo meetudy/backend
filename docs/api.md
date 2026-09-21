@@ -1,4 +1,4 @@
-> **2026-09-20 알림:** 외부 호출용 새 API는 없다. RabbitMQ·MySQL 처리 틀과 가짜 전송기 검증 단계이며 Slack·자동 실행은 OFF다. [최신 알림 인수인계](notification-handoff-2026-09-20.md)를 따른다.
+> **2026-09-21 AWS 테스트 서버 확인:** 사용자 제공 터미널 결과와 수신 확인에 따라 V19·V20 적용, 알림 테이블 쓰기 권한, RabbitMQ 정상 기동, 실제 Slack Webhook 수신, 알림 플래그 4개 true 및 정상 큐 소비자 1개를 확인했다. 코드의 기본값 false와 서버 설정 true는 구분한다. 최초 활성화 시각은 DB에 보존하는 정책이다. 첫 정기 20시 작업의 생성→소비→완료 기록까지의 전체 검증은 아직 남아 있다. 아래 날짜별 미적용·OFF 기록은 당시 이력이다.
 
 > **2026-09-15 최신 구현:** 관리자 승인·DB 사진 저장·선택 설명을 구현했다. 계약·검증·남은 범위는 [승인·사진 구현 기록](admin-approval-photo-2026-09-15.md)를 우선한다. 외부 저장소는 사용하지 않는다.
 
@@ -850,3 +850,69 @@ POST `/api/admin/place-submissions/{id}/approve`에 선택 JSON 본문을 받는
 - 관리자 상세 currentPlace에 연결된 장소의 현재 name/roadAddress/latitude/longitude/sourceType/sourceReference를 제공한다. 승인 당시 스냅샷은 아니며 후속 승인으로 바뀔 수 있다. comparison은 자동 비교 기록 그대로이며 지도는 연결된 장소 좌표를 우선한다.
 - DB 스키마 변경 없음. 관리자·장소 자동 테스트 통과(수동 보완, 입력 검증, 숨김 차단, 세션·CSRF, 본문 생략 호환, 상세 조회, 역 연결 재계산 포함).
 - 이번 보완 기능의 실제 DB·실행 서버 적용 검증과 프론트 화면 연동은 아직 수행하지 않았다.
+
+
+## 알림 계약 — 2026-09-21 현행
+
+### 호출 경계
+
+| 구분 | Path / 메서드 | Request | Response / 결과 |
+|---|---|---|---|
+| 내부 예약 작업 | HTTP 경로·메서드 없음 | 한국 시간 20시 일별 작업. 20:00~20:10에 5초마다 확인 | 작업 저장 후 RabbitMQ에 발행. 0건은 EMPTY, Slack 전송 없음 |
+| 내부 RabbitMQ 메시지 | 기본 exchange, routing key `submission.notification`; HTTP 아님 | JSON `{"jobId":123}`. persistent 메시지, durable 큐 | 발행 confirm/return 확인; 소비 처리 정상 반환 후 AUTO ACK |
+| 외부 Slack 전송 | `POST https://hooks.slack.com/services/{비공개 경로}` | `Content-Type: application/json`, `text` 문자열 | HTTP 200 및 공백 제거 본문 `ok`일 때만 성공. ApiResponse로 감싸지 않음 |
+
+기존 `POST /api/place-submissions`는 제보 접수 API다. 제보 요청마다 큐에 발행하거나 Slack을 호출하지 않는다. 알림 활성화·재발행·Slack 전송용 공개 API는 없다. 채널 방문 알림이나 Slack 안에서 승인·반려하는 기능도 없다.
+
+### Slack 요청 예시
+
+```json
+{"text":"[Meetudy 제보 알림]\n2026-09-21 20:00 기준 (한국 시간)\n검토가 필요한 미통지 제보가 3건 있습니다.\n관리자 화면에서 확인해 주세요."}
+```
+
+현재 메시지에는 건수와 기준 시각만 있으며 관리자 페이지 URL·버튼은 구현하지 않았다. 실제 Webhook URL은 `SLACK_WEBHOOK_URL` 비밀 설정으로만 관리한다. 프론트·노션·로그·저장소에 값을 기록하지 않는다. 연결 제한 3초, 연결부터 응답 본문까지 전체 10초, HTTP 내부 재시도·리다이렉트 없음. 비정상 HTTP·본문·타임아웃은 전송 실패로 반환하고 DB 재시도 정책이 처리한다.
+
+### 집계·중복·재시도
+
+- 대상: `submitter_type=ANONYMOUS`, `submission_status=PENDING`, `activated_at <= created_at < window_end`, 완료 기록 없음. 재시도 때도 현재 조건으로 다시 조회한다.
+- `window_end`는 당일 한국 시간 20시다. `window_start`는 최초 활성화 또는 마지막 SUCCEEDED/EMPTY 경계이며, 실제 제보 조회 하한은 항상 최초 활성화 시각이다. 늦게 커밋된 미통지 제보를 다음 날 포함하기 위해 둘을 구분한다.
+- 활성화 행 `id=1`을 명시적으로 한 번 저장하고 재시작·재활성화 시 기존 시각을 보존한다. 당일 20시 이후(정각 포함)에 활성화하면 첫 집계 종료는 다음 날 20시다.
+- 작업 저장 커밋 → 발행 예약 커밋 → 큐 발행. `publish_not_before`가 최소 120초 발행 간격을 보장한다. DB와 RabbitMQ를 하나의 원자적 트랜잭션으로 묶지 않으며 미발행·불확실한 발행은 DB에서 복구한다.
+- 소비자는 조건부 UPDATE로 실행권을 획득한다. 실행권 60초와 매 실행 UUID 토큰을 사용하고 외부 호출 중 DB 잠금을 유지하지 않는다. 성공 시 작업 완료와 이번 전송에 선택한 제보 ID들의 receipt INSERT를 같은 트랜잭션으로 커밋한다.
+- 전송 실패는 기본 120초 후 재시도하며, 다음 시도가 `window_end + 10분`을 넘으면 FAILED로 보존한다. 스케줄러 주기 때문에 정확히 120초에 시작한다고 보장하지 않는다. 기한은 전송 시작을 제한하며 마지막 요청 응답은 이후에 끝날 수 있다.
+- 다음 날은 이전 실패 작업을 재사용하지 않고 아직 PENDING인 미통지 제보를 새 작업에 포함한다. 기한이 지난 모든 행을 강제로 FAILED로 정리하는 작업은 없다.
+- 이미 완료된 작업·다른 소비자가 실행 중인 작업은 중복 처리하지 않는다. 다만 Slack 성공 뒤 응답 유실/DB 저장 실패는 재전송될 수 있다. DB 토큰은 늦은 DB 갱신을 막지만 이미 나간 HTTP 게시를 취소하지 못한다. 정확히 한 번 게시를 보장하지 않으며 누락보다 드문 중복을 선택했다.
+- 잘못된 메시지·없는 작업·DB 처리 예외는 재큐잉 없이 거절하여 `submission.notification.dlq`에 격리한다. DLQ는 자동 소비·복귀·TTL이 없다. 유효한 DB 미완료 작업의 복구는 스케줄러가 담당한다. Slack 전송 실패를 DB에 정상 기록한 경우는 ACK한다. 종료 중 미완료 전달은 재전달할 수 있다.
+- 소비자 1개, prefetch 1, durable 정상 큐/격리 큐. 현재 classic 큐의 dead-letter 전달 자체는 무손실 감사 저장소를 보장하지 않는다.
+
+### 정상 처리 시퀀스
+
+```mermaid
+sequenceDiagram
+    participant S as Spring 스케줄러
+    participant D as MySQL
+    participant Q as RabbitMQ
+    participant C as 같은 앱의 소비자
+    participant W as Slack Webhook
+    S->>D: 일별 작업 저장 및 커밋
+    S->>D: 발행 예약(120초) 및 커밋
+    S->>Q: jobId 발행 / confirm 확인
+    Q->>C: 작업 전달
+    C->>D: 조건부 실행권 획득(60초·토큰)
+    C->>D: 활성화 이후 미통지 PENDING ID 조회
+    alt 대상 없음
+        C->>D: EMPTY 커밋
+    else 대상 있음
+        C->>D: 토큰·기한 검사 / 시도 횟수 기록
+        C->>W: POST text (전체 10초 제한)
+        W-->>C: 200 + ok
+        C->>D: SUCCEEDED + 선택 ID 완료 기록 원자적 커밋
+    end
+    C-->>Q: 정상 반환 후 AUTO ACK
+```
+
+### 선택 이유
+
+MySQL+스케줄러만으로도 현재의 하루 한 번 알림은 구현할 수 있었다. 팀은 비동기 처리·큐 사용 경험을 목표에 포함하여 RabbitMQ를 선택했다. MySQL은 업무 상태와 재발행 근거, RabbitMQ는 작업 전달을 맡는다. 큐가 DB 완료 기록을 대체하지 않는다.
+
+시간 범위만 저장하는 안은 늦게 커밋된 제보를 놓칠 수 있어 제보별 완료 기록으로 변경했다. 접수와 집계를 잠금으로 직렬화하는 대안보다 접수 지연을 줄이는 쪽을 선택했다. 오류 메시지는 폐기 또는 무한 재큐잉 대신 별도 DLQ에 보관한다. Slack은 이미 사용하는 팀 채널에 검토 안내를 모으기 위해 선택했다.

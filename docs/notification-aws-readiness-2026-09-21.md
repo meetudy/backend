@@ -1,3 +1,24 @@
+# AWS 알림 배포·활성화 확인
+
+> **2026-09-21 AWS 테스트 서버 확인:** 사용자 제공 터미널 결과와 수신 확인에 따라 V19·V20 적용, 알림 테이블 쓰기 권한, RabbitMQ 정상 기동, 실제 Slack Webhook 수신, 알림 플래그 4개 true 및 정상 큐 소비자 1개를 확인했다. 코드의 기본값 false와 서버 설정 true는 구분한다. 최초 활성화 시각은 DB에 보존하는 정책이다. 첫 정기 20시 작업의 생성→소비→완료 기록까지의 전체 검증은 아직 남아 있다. 아래 날짜별 미적용·OFF 기록은 당시 이력이다.
+
+## 확인된 구성
+
+- 수동 GitHub Actions 배포 완료. 서버 compose.app.yml은 .env.app을 env_file로 읽는다. 로컬 .env는 자동 배포하지 않는다.
+- 서버 RabbitMQ 4.2.9-management, 메모리 제한 512MiB, watermark 256MiB, 데이터 볼륨·unless-stopped 적용. 앱/MySQL과 meetudy_default 공유, 호스트 포트 공개 없음.
+- 정상 큐 소비자 1, ready 0, unacked 0. DLQ 소비자 0, ready 0, unacked 0인 시점 확인.
+- runtime 계정 기존 DB SELECT에 job INSERT/UPDATE, receipt INSERT, activation INSERT/UPDATE 추가 확인. V19/V20 success=1 확인.
+- NOTIFICATION_MESSAGING_ENABLED / CONSUMER_ENABLED / SCHEDULING_ENABLED / SLACK_ENABLED는 서버에서 모두 true. 각 이름에는 NOTIFICATION_ 접두사가 붙는다. 코드 기본값은 false 유지.
+- Webhook 실제 수신 확인은 직접 호출 검증이며 정기 앱→큐→Slack 전체 흐름 검증과 구분한다.
+- 최초 활성화 시각의 정확한 값은 이 문서에 기록하지 않았다. 재시작 때 갱신하거나 초기화하지 않는다.
+- 서버 메모리 실측은 앱 약331MiB·MySQL 약172MiB·RabbitMQ 약131MiB였다. 이는 당시 사용량이며 최대 부하 보장이 아니다.
+
+현재 정책·복구·제약은 [알림 계약](notification-current-contract.md)을 따른다. 다음은 첫 정기 실행 후 job/receipt와 DLQ 확인이다.
+
+
+<details>
+<summary>활성화 이전 준비·검증 이력 (현재 상태 아님)</summary>
+
 # AWS 알림 배포 준비 점검
 
 ## 현재 확인 범위
@@ -43,3 +64,5 @@ V19는 place_submission.created_at을 DATETIME(6)으로 변경한다. 배포 전
 서버 설정과 스키마/권한, 큐 전환, 최신 코드 배포를 확인하고 사용자와 실제 채널 전송 시점을 정한다. 최초 활성화 시각은 기존 activateOnce 경로로 한 번 저장해 보존해야 한다. 현재 외부 관리 API/운영용 활성화 명령은 없으므로 별도 실행 경로 준비가 필요하다. 일반 공개 API로 만들지 않는다.
 
 Webhook 발급과 로컬 저장은 채널 권한/실제 전송 성공 확인이 아니다. 가짜 HTTP 검증과 실제 채널 전송 검증을 구분한다. 실제 메시지를 보낼 때만 사용자가 정한 시점에 전송을 수행한다.
+
+</details>

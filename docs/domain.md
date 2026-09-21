@@ -1,3 +1,44 @@
+# 현재 적용 상태 — 2026-09-21
+
+AWS 테스트 서버는 V20까지 적용했다. 공통 식별 V13, 사진·설명 V14, 닉네임 중복 허용 V15, 알림 V16~V20을 반영한다. 아래 V11 미구현 설명은 당시 목표 기록이다. 익명 별점·유형/대화 가능 확장·공통 ID 직접 제보는 여전히 후속이다.
+
+## 알림 물리 모델 — V16~V20
+
+```mermaid
+erDiagram
+    place_submission ||--o| submission_notification_receipt : "알림 완료 기록"
+    submission_notification_job ||--o{ submission_notification_receipt : "전송 대상"
+    submission_notification_activation {
+        tinyint id PK "CHECK id = 1"
+        datetime activated_at "DATETIME(6), NOT NULL"
+    }
+    submission_notification_job {
+        bigint id PK "AUTO_INCREMENT"
+        datetime window_start "DATETIME(6), NOT NULL"
+        datetime window_end UK "DATETIME(6), NOT NULL"
+        varchar status "VARCHAR(20), NOT NULL"
+        int attempt_count "NOT NULL DEFAULT 0"
+        datetime next_attempt_at "DATETIME(6), nullable"
+        varchar execution_token "VARCHAR(36), nullable"
+        datetime lease_until "DATETIME(6), nullable"
+        datetime publish_not_before "DATETIME(6), nullable"
+    }
+    submission_notification_receipt {
+        bigint submission_id PK,FK
+        bigint job_id FK "NOT NULL"
+    }
+```
+
+- `submission_notification_receipt.submission_id` → `place_submission.id`: 제보 1건에 완료 기록 0..1건. 독립 receipt ID·별도 전송 시각 컬럼은 없다.
+- `submission_notification_receipt.job_id` → `submission_notification_job.id`: 작업 하나에 완료 기록 0..N건. 두 FK는 삭제 CASCADE가 없으며 참조 중인 부모 삭제를 막는다.
+- activation은 독립 singleton이며 job이나 제보를 향한 FK가 없다. job에도 제보 FK는 없고 receipt가 두 테이블을 연결한다.
+- 모든 알림 DATETIME은 마이크로초 정밀도와 한국 로컬 시각을 사용한다. V19는 기존 `place_submission.created_at`도 DATETIME(6)으로 바꾼다.
+- 작업 UNIQUE: `window_end`. CHECK: `window_start < window_end`, `attempt_count >= 0`, 허용 상태 6개. 인덱스: `(status, next_attempt_at)`.
+- PENDING/RETRY_WAIT는 next_attempt_at 필수. PROCESSING/SUCCEEDED/FAILED/EMPTY는 NULL. PROCESSING에서만 execution_token·lease_until이 모두 필수이며 다른 상태에서는 둘 다 NULL이다.
+- 상태: PENDING → PROCESSING → SUCCEEDED / EMPTY / RETRY_WAIT / FAILED. RETRY_WAIT 및 만료 PROCESSING은 기한 내 재획득 가능하다. publish_not_before는 실행권과 별개의 발행 간격 제어다.
+
+Chen에서는 완료 기록을 제보에 종속된 확장 정보(1:0..1)로 표현한다. 물리 PK는 제보 PK를 공유하며, 자체 부분키를 가진 약한 엔티티로 표현하지 않는다. 작업과 완료 기록은 1:N 일반 관계다. singleton 활성화는 독립 엔티티다.
+
 # 도메인 정의서
 
 > 최종 수정: 2026-09-11

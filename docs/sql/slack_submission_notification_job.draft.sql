@@ -1,3 +1,4 @@
+-- 역사 초안: 실행하지 않는다. 현재 정식 정의는 V16~V20 및 docs/notification-current-contract.md.
 -- 역할: 익명 제보 정기 알림 작업 테이블 검토용 초안.
 -- 미적용. Flyway 마이그레이션이 아니며 실행/복구 정책 확정 후 정식 버전을 만든다.
 -- 시각은 기존 place_submission.created_at과 동일한 Asia/Seoul 로컬 시각 기준.

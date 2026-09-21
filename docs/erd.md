@@ -1,6 +1,49 @@
+# 2026-09-21 현재 모델 안내
+
+> **2026-09-21 AWS 테스트 서버 확인:** 사용자 제공 터미널 결과와 수신 확인에 따라 V19·V20 적용, 알림 테이블 쓰기 권한, RabbitMQ 정상 기동, 실제 Slack Webhook 수신, 알림 플래그 4개 true 및 정상 큐 소비자 1개를 확인했다. 코드의 기본값 false와 서버 설정 true는 구분한다. 최초 활성화 시각은 DB에 보존하는 정책이다. 첫 정기 20시 작업의 생성→소비→완료 기록까지의 전체 검증은 아직 남아 있다. 아래 날짜별 미적용·OFF 기록은 당시 이력이다.
+
+알림은 아래 V20 물리 모델을 따른다. 이후 기존 전체 Mermaid는 목표 확장을 포함한다. place_identity(V13), 사진·설명(V14), 닉네임 중복 허용(V15)은 적용됨. 별점·유형·대화 가능·제보 공통 ID 직접 연결은 아직 목표이며, 전체 목표 도식을 실제 DB 덤프로 사용하지 않는다.
+
+## 알림 물리 모델 — V16~V20
+
+```mermaid
+erDiagram
+    place_submission ||--o| submission_notification_receipt : "알림 완료 기록"
+    submission_notification_job ||--o{ submission_notification_receipt : "전송 대상"
+    submission_notification_activation {
+        tinyint id PK "CHECK id = 1"
+        datetime activated_at "DATETIME(6), NOT NULL"
+    }
+    submission_notification_job {
+        bigint id PK "AUTO_INCREMENT"
+        datetime window_start "DATETIME(6), NOT NULL"
+        datetime window_end UK "DATETIME(6), NOT NULL"
+        varchar status "VARCHAR(20), NOT NULL"
+        int attempt_count "NOT NULL DEFAULT 0"
+        datetime next_attempt_at "DATETIME(6), nullable"
+        varchar execution_token "VARCHAR(36), nullable"
+        datetime lease_until "DATETIME(6), nullable"
+        datetime publish_not_before "DATETIME(6), nullable"
+    }
+    submission_notification_receipt {
+        bigint submission_id PK,FK
+        bigint job_id FK "NOT NULL"
+    }
+```
+
+- `submission_notification_receipt.submission_id` → `place_submission.id`: 제보 1건에 완료 기록 0..1건. 독립 receipt ID·별도 전송 시각 컬럼은 없다.
+- `submission_notification_receipt.job_id` → `submission_notification_job.id`: 작업 하나에 완료 기록 0..N건. 두 FK는 삭제 CASCADE가 없으며 참조 중인 부모 삭제를 막는다.
+- activation은 독립 singleton이며 job이나 제보를 향한 FK가 없다. job에도 제보 FK는 없고 receipt가 두 테이블을 연결한다.
+- 모든 알림 DATETIME은 마이크로초 정밀도와 한국 로컬 시각을 사용한다. V19는 기존 `place_submission.created_at`도 DATETIME(6)으로 바꾼다.
+- 작업 UNIQUE: `window_end`. CHECK: `window_start < window_end`, `attempt_count >= 0`, 허용 상태 6개. 인덱스: `(status, next_attempt_at)`.
+- PENDING/RETRY_WAIT는 next_attempt_at 필수. PROCESSING/SUCCEEDED/FAILED/EMPTY는 NULL. PROCESSING에서만 execution_token·lease_until이 모두 필수이며 다른 상태에서는 둘 다 NULL이다.
+- 상태: PENDING → PROCESSING → SUCCEEDED / EMPTY / RETRY_WAIT / FAILED. RETRY_WAIT 및 만료 PROCESSING은 기한 내 재획득 가능하다. publish_not_before는 실행권과 별개의 발행 간격 제어다.
+
+Chen에서는 완료 기록을 제보에 종속된 확장 정보(1:0..1)로 표현한다. 물리 PK는 제보 PK를 공유하며, 자체 부분키를 가진 약한 엔티티로 표현하지 않는다. 작업과 완료 기록은 1:N 일반 관계다. singleton 활성화는 독립 엔티티다.
+
 > **2026-09-12 V13 적용:** 공통 장소 식별 테이블·JPA 조회 전환을 원본 DB에 적용하고 실제 검색/추천을 확인했다. 기존 API의 sourceId/curatedPlaceId 의미와 기존 카카오 ID 컬럼은 유지한다. 별점·사진 등 나머지 목표 구조는 아직 미구현이다. [검증 기록](place-identity-jpa-verification-2026-09-12.md).
 
-# 물리 ERD — V11 기반 공통 장소 식별 확장 설계
+# ERD — V20 적용 구조와 별도 목표 확장
 
 > **2026-09-12:** 익명 별점 목표 반영. `place_rating`의 장소 ID+익명 식별값 복합 PK로 유일성을 보장하고 재평가는 점수만 수정한다. 평균·평가 수는 조회 집계다. Chen 7쪽에 반영. [세부 설계와 미정 항목](anonymous-rating-design-2026-09-12.md). 실제 DB/JPA V11 미변경.
 
@@ -68,7 +111,7 @@ erDiagram
     place_submission_photo {
         bigint id PK
         bigint submission_id FK
-        text storage_key
+        mediumblob image_data "V14 JPEG DB 저장"
         int display_order "1..5 unique per submission"
     }
     place_identity ||--o| curated_place : "has curated information"
