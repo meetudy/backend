@@ -63,6 +63,17 @@ tasks.register('notificationDbCheck', Test) {
     }
 }
 
+// 별점 SQL·트랜잭션 검증은 전용 임시 MySQL(3310)에서만 명시적으로 실행한다.
+tasks.register('ratingDbCheck', Test) {
+    group = 'verification'
+    description = 'Verify rating repository against isolated MySQL on port 3310'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'external' }
+    filter { includeTestsMatching 'com.example.demo.place.repository.PlaceRatingMysqlIntegrationTest' }
+    outputs.upToDateWhen { false }
+}
+
 tasks.named('test') {
 	// 실제 Kakao API 를 호출하는 실험은 평소 테스트와 분리한다.
 	// 외부 상태·쿼터 때문에 일반 회귀 테스트에 섞으면 CI 가 불안정해진다.
@@ -194,3 +205,23 @@ tasks.named('bootRun') {
     }
 }
 
+
+// 실제 카카오 쿼터를 사용하는 수동 검증. 일반 test/CI에서는 실행되지 않는다.
+tasks.register('walkingLiveCheck', Test) {
+    group = 'verification'
+    description = 'Verify live Kakao walking through MVC with database doubles'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'external' }
+    filter { includeTestsMatching 'com.example.demo.place.PlaceWalkingLiveTest' }
+    outputs.upToDateWhen { false }
+    testLogging { showStandardStreams = true }
+    def envFile = file('.env')
+    if (envFile.exists()) {
+        envFile.eachLine('UTF-8') { line ->
+            if (line.trim().startsWith('KAKAO_API_KEY=')) {
+                environment 'KAKAO_API_KEY', line.split('=', 2)[1].trim()
+            }
+        }
+    }
+}

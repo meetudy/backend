@@ -2,6 +2,8 @@
 
 [현재 알림 계약](docs/notification-current-contract.md)
 
+> **2026-09-22 익명 별점:** 장소별 익명 UUID의 점수 저장·수정과 내 점수 조회 API를 연결했다. 외부 장소는 역 이름+카카오 ID로 재검색하고, 공통 ID 발급·별점 저장은 한 트랜잭션으로 처리한다. V21 실제 개발/AWS DB 적용·권한·배포·프론트 연동은 아직이다. [현재 별점 계약](docs/rating-api-contract-2026-09-12.md)을 따른다.
+
 > **2026-09-21 Slack 전송기 구현:** Incoming Webhook 실제 Sender를 추가하고 로컬 HTTP 서버 포함 단위 테스트 56개를 통과했다. 실제 URL 조회·Slack 호출·운영 활성화는 미수행. NOTIFICATION_SLACK_ENABLED도 기본 false다. 다음은 AWS 환경변수/DB 권한/큐 전환 준비와 실제 전송 시점 합의. docs/notification-handoff-2026-09-20.md 참조.
 
 > **2026-09-21 오류 격리 완료:** 처리 예외는 정상 큐 이름 + .dlq에 보관하며 자동 복귀하지 않는다. 종료 중 미완료 메시지는 재전달하고 DB 미완료 작업은 기존 스케줄러가 복구한다. 단위 47개 + DB/큐 통합 15개 + RabbitMQ 8개 = 70개 통과. 실제 Slack·운영 활성화·기존 큐 변경은 미수행, 기본 OFF. 다음은 실제 Slack Sender 구현과 운영 큐 전환 준비. docs/notification-handoff-2026-09-20.md 참조.
@@ -70,7 +72,7 @@ GDGoC DJU 팀 프로젝트이며 아래 상태는 **2026-09-15 기준**이다. �
 
 1. 관리자 화면과 사진 업로드·승인 흐름 프론트 연동. 기존 장소 수정·반려·동시 승인 HTTP 검증 보강.
 2. 프론트와 추천 결과의 닉네임 연결 확인. 추천 응답의 participantId·nickname·station에 맞춰 프론트 응답 타입과 결과 연결을 수정한다.
-3. 공통 placeId 직접 접수·facility_report 이전, 익명 별점, 도보 및 유형·필터 확장.
+3. 공통 placeId 직접 접수·facility_report 이전, 별점 V21 적용·배포·프론트 연동, 장소 상세·도보 및 유형·필터 확장.
 4. 배포·전체 연동, 공개 API 요청량 제한, 초대코드 조회 시도 제한, 링크 수명·만료 활성화, 운영 계정 발급.
 
 ## 기술 스택과 원칙

@@ -39,6 +39,9 @@ public enum ErrorCode {
     INVALID_PLACE_SUBMISSION(HttpStatus.BAD_REQUEST, "장소 제안 값이 올바르지 않다"),
 
     PLACE_ALREADY_REGISTERED(HttpStatus.CONFLICT, "이미 등록된 장소다. 시설 수정 제보를 이용해 주세요"),
+    PLACE_NOT_AVAILABLE(HttpStatus.NOT_FOUND, "조회하거나 평가할 수 있는 장소를 찾을 수 없다"),
+    /** 검색 범위·페이지 내 재발견 실패이며 폐업이나 외부 장소의 부재를 뜻하지 않는다. */
+    PLACE_NOT_IN_SEARCH_RESULTS(HttpStatus.NOT_FOUND, "현재 역 주변 검색에서 장소를 다시 찾지 못했다. 목록을 다시 조회해 주세요"),
     PLACE_SUBMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "장소 제안을 찾을 수 없다"),
 
     /** 승인 또는 반려가 끝난 장소 제안을 다시 처리하려 했다. */
@@ -57,7 +60,8 @@ public enum ErrorCode {
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했다"),
 
     /** 외부 장소 조회 실패 또는 사용할 수 없는 외부 좌표 응답. 부분 성공으로 숨기지 않는다. */
-    PLACE_PROVIDER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "외부 장소 정보를 가져오지 못했다");
+    PLACE_PROVIDER_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "외부 장소 정보를 가져오지 못했다"),
+    WALKING_ROUTE_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "도보 경로를 불러오지 못했다. 다시 시도해 주세요");
 
     private final HttpStatus status;
     private final String defaultMessage;
