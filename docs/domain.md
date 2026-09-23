@@ -1,3 +1,43 @@
+# 도메인 — 2026-09-23 현행
+
+[물리 구조](erd.md)는 V21 기준이다. 목표 설계와 실행 상태를 혼동하지 않도록 현재 용어·규칙을 먼저 정리한다.
+
+| 도메인 | 의미·현재 제약 |
+|---|---|
+| 모임(room) | 코드로 공유하는 입력 묶음. 예상3~8명, 실제최대8명. 확정 컬럼은 호환용이며 확정 API 없음 |
+| 참가자(participant) | id로 식별. 닉네임·역 중복 허용. 로그인 사용자와 일대일 아님 |
+| 공통 장소(place_identity) | 자체/외부 장소를 연결하는 ID. nullable UNIQUE 카카오 ID. 이름·좌표 저장소 아님 |
+| 자체 장소(curated_place) | 승인 기본정보·시설·설명. 공통 ID에 NOT NULL UNIQUE FK로 연결, ACTIVE만 공개 |
+| 장소 제보(place_submission) | 사용자 시설·설명·사진과 원본 근거. PENDING→APPROVED 또는 REJECTED 한 번 처리 |
+| 비교 결과(place_submission_lookup) | 접수 이후 요청 안에서 수행하는 공공데이터 비교. 사용자 입력·관리자 확인값과 구분 |
+| 사진(place_submission_photo) | JPEG MEDIUMBLOB. 승인 제보이면서 자체 장소 ACTIVE일 때 공개 |
+| 익명 별점(place_rating) | 공통 ID+익명 UUID당 현재 정수점수1~5 하나. 회원·방문 이력 아님 |
+| 관리자(admin) | 세션 인증, 활성 상태와 현재 역할로 기능 권한 검사. 모든 역할이 검수 가능 |
+| 알림 작업/완료 기록 | 정기 전송 상태와 제보별 통지 완료를 보존. Slack 게시 정확히 한 번 보장은 없음 |
+
+## 식별·공개·승인
+
+목록은 공통 placeId를 함께 반환하며 CURATED sourceId는 자체 장소 행 ID로 유지한다. 상세·별점 placeId는 공통 ID다. 둘은 동일 숫자라고 가정하지 않는다. 읽기만으로 공통 ID를 만들지 않고 외부 별점 저장 때 필요하면 점수와 함께 원자적으로 발급한다. 제보는 아직 공통 ID 직접 입력을 받지 않는다.
+
+카카오 ID는 외부 장소를 대응시키는 nullable UNIQUE 값이며 외부 DB에 걸린 FK가 아니다. 실제 FK는 curated_place.place_identity_id → place_identity.id다. 목록 placeId 추가는 이 연결을 응답에 드러내는 변경이며 기존 PK나 DB 구조를 바꾸지 않는다. [현행 DBML](erd.dbml)과 [Chen 8쪽](erd-chen.drawio)은 이 구분을 반영한다.
+
+자체 시설의 UNKNOWN은 모름, 제보 null은 미입력이다. NONE/UNAVAILABLE은 확인된 부정값이며 미입력과 다르다. 승인 시 제출된 시설만 갱신하고 설명 미입력은 기존값 유지다. 사진은 승인순 누적, 첫 사진이 대표다. 기본정보는 승인 요청의 선택 본문으로 직접 확인값을 보완할 수 있고 자동 비교 원본은 보존한다.
+
+별점 UUID는 동일인 인증이 아니다. UUID 변경/기기 초기화 후 새 평가가 가능하다. 평균·수는 조회 시 AVG/COUNT, 평균 소수 첫째 자리, 평가 없음은 null/0이다.
+
+## 시간·외부 데이터·범위
+
+일반 DATETIME과 알림/제보 접수의 DATETIME(6)을 구분한다. V19 이후 알림 시각과 place_submission.created_at은 마이크로초 정밀도이며 알림 일정은 Asia/Seoul 20시다. [알림 계약](notification-current-contract.md).
+
+역 주변 카카오 검색은 로컬 최신 코드에서 완료 후1분 메모리 캐시를 사용한다. 자체 DB에 이름·주소·좌표를 카카오 검색값으로 축적하지 않는다. 제보 comparison의 요청 내 처리와 도보 응답 비저장은 유지한다. [정책 경계](kakao-nearby-cache-2026-09-23.md).
+
+확정·재확정/서버 공유/회원/찜 API는 없다. 장소 유형은 CAFE이며 기존 다섯 시설 필터를 사용한다. facility_report 이전·공통 ID 직접 제보·주소/GPS 보조는 후속이다. AWS·로컬 상태는 [현재 현황](current-system-status.md)에서 별도로 확인한다.
+
+<details>
+<summary>이전 설계·구현·검증 기록 (당시 상태, 현재 계약 아님)</summary>
+
+아래 원문은 변경 경위를 보존한 이력이다. 미구현·다음 작업·현재라는 표현과 테스트 수치는 각각 기록 당시 기준이며 위 현행 계약보다 우선하지 않는다.
+
 # 현재 적용 상태 — 2026-09-21
 
 AWS 테스트 서버는 V20까지 적용했다. 공통 식별 V13, 사진·설명 V14, 닉네임 중복 허용 V15, 알림 V16~V20을 반영한다. 아래 V11 미구현 설명은 당시 목표 기록이다. 익명 별점·유형/대화 가능 확장·공통 ID 직접 제보는 여전히 후속이다.
@@ -409,3 +449,5 @@ ODbL 관리 부담 때문에 MVP 수집원에서 제외한다.
 2026-09-12 후속: [장소 API 계약](place-api-contract-2026-09-12.md)에 저장 시 공통 ID 발급·상세/도보 분리·응답 항목·Expo 익명 UUID 합의를 기록했다. 과거 미정 기록보다 우선하며 실제 구현은 후속이다.
 
 2026-09-12 사진 전송 확정: POST /api/place-submissions에 multipart/form-data로 submission(JSON)과 photos(JPEG 0~5개)를 한 요청으로 전송한다. 백엔드가 검증 후 비공개 저장하며 승인 사진만 제공한다. 접수 실패 시 이번 요청의 업로드 파일을 정리한다. 저장소 제공처·접근 URL·오류 세부는 후속이다. [상세 계약](submission-photo-design-2026-09-11.md#사진-전송-계약--2026-09-12). 실제 구현은 미적용.
+
+</details>

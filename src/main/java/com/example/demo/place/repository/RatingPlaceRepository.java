@@ -27,6 +27,19 @@ public class RatingPlaceRepository {
         return find(TARGET + " WHERE i.kakao_place_id = ?", id);
     }
 
+    /** 목록의 외부 ID 연결을 한 번에 읽는다. 조회만으로 공통 ID를 발급하지 않는다. */
+    public java.util.Map<String, Long> findIdentityIdsByKakaoIds(java.util.Collection<String> ids) {
+        if (ids.isEmpty()) return java.util.Map.of();
+        var parameters = java.util.List.copyOf(new java.util.LinkedHashSet<>(ids));
+        var placeholders = String.join(",", java.util.Collections.nCopies(parameters.size(), "?"));
+        var rows = jdbc.query("SELECT id, kakao_place_id FROM place_identity WHERE kakao_place_id IN ("
+                        + placeholders + ")",
+                (rs, row) -> java.util.Map.entry(rs.getString("kakao_place_id"), rs.getLong("id")),
+                parameters.toArray());
+        return rows.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                java.util.Map.Entry::getKey, java.util.Map.Entry::getValue));
+    }
+
     private Optional<Target> find(String sql, Object value) {
         return jdbc.query(sql, (rs, row) -> new Target(rs.getLong("id"),
                 rs.getString("kakao_place_id"), rs.getString("visibility_status")), value)

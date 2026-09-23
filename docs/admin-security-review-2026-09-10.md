@@ -1,3 +1,32 @@
+# 관리자 인증·인가 점검 — 2026-09-23 현행
+
+저장소 AdminSecurityConfig/AdminAccessPolicy/AdminLoginAttempts 및 승인·사진 공개 조건을 대조했다. 관련 자동 테스트35개 통과 기록은 기존 검증이며 이번 문서 작업에서 재실행한 결과가 아니다. 검토 범위에서 인증 우회는 찾지 못했지만 전체 침투 테스트·의존성 CVE·AWS 브라우저 종단 검증 완료를 뜻하지 않는다.
+
+## 현재 정책
+
+- BCrypt 비밀번호·서버 메모리 세션, 쿠키 HttpOnly/SameSite=Lax, 기본 만료30분. Secure는 ADMIN_SESSION_COOKIE_SECURE 설정이며 AWS 실제 쿠키 검증은 남아 있다.
+- 로그인·로그아웃을 포함한 관리자 POST는 CSRF 검사. 공개 csrf GET으로 토큰을 받고 같은 세션 쿠키를 유지한다.
+- 보호 요청마다 DB 활성 상태·현재 역할을 검사한다. 미등록 경로/메서드는 기본 차단한다. UI에서 버튼을 숨기는 것으로 권한 검사를 대체하지 않는다.
+- REVIEWER/OPERATOR/SUPER_ADMIN 모두 제보 목록·상세·사진·승인/반려 가능. 이 컨트롤러들은 구현됐다. PENDING 처리·심사자 기록·장소 반영을 트랜잭션으로 묶고 승인/반려 경합을 잠금으로 제어한다.
+- operations는 OPERATOR 이상, accounts는 SUPER_ADMIN으로 권한을 예약했지만 실제 API는 없다. facility-reports도 예약 경로일 뿐 구현된 별도 API가 아니다.
+- 계정별5회 실패/15분 잠금·429 구현. Nginx 로그인 POST의 IP별/전체 제한은 별도 계층이다. IP 허용목록이 아니므로 관리자 이동 시 허용 IP를 갱신하지 않는다.
+- 사진 공개는 APPROVED 제보+ACTIVE 자체 장소 조건이다. 일반 방 참가자는 소유권 인증 없이 코드 공유 접근을 허용하는 기존 계약이다.
+
+## 서버 확인과 남은 점검
+
+AWS 앱은 사용자 출력상127.0.0.1:8080, Nginx HTTPS 경유다. 로그인·제보 POST의429와 해당zone 로그를 확인했다. [제한 수치·검증](security-rate-limits-2026-09-23.md). 런타임과 마이그레이션 계정을 분리한 배포 구성을 사용하며 예전 local 계정의 ALL PRIVILEGES 기록을 현재 AWS 권한으로 단정하지 않는다. AWS V21·별점 실제 쓰기 확인은 [현황](current-system-status.md)을 따른다.
+
+9/18에는 AWS 별도 ACTIVE/SUPER_ADMIN 계정 생성과 로그인·me·제보 목록/상세·로그아웃 성공을 사용자가 확인했다. [당시 배포 기록](manual-deployment-2026-09-17.md). 실제 승인·수정은 중단했으며 이 기록을 Secure 쿠키·프론트 브라우저 종단 검증으로 확대하지 않는다.
+
+남은 항목은 로그인 전역 synchronized/실패 기록 포화 처리, 실제 Secure 쿠키·프록시·프론트 세션/CSRF, 계정 잠금 유발 DoS, 저장 공간·공개 API 요청 제한, 전체 감사 정책·계정 관리 민감 작업, 라이브러리 및 Git 비밀값 이력 점검이다. 운영 관리자6명 발급 완료나 실제 전체 권한 시험을 수행한 것으로 기록하지 않는다.
+
+현재 모든 검수자가 같은 제보를 보는 역할 기반 권한 구조다. 관리자별 행 소유/조직 경계는 없으며 RLS 도입은 합의하지 않았다. 아래 RLS 비교와 당시 검증 기록은 역사적 판단 근거로 보존한다.
+
+<details>
+<summary>이전 설계·구현·검증 기록 (당시 상태, 현재 계약 아님)</summary>
+
+아래 원문은 변경 경위를 보존한 이력이다. 미구현·다음 작업·현재라는 표현과 테스트 수치는 각각 기록 당시 기준이며 위 현행 계약보다 우선하지 않는다.
+
 # 관리자 역할 및 보안 재검토 — 2026-09-10
 
 범위: 현재 저장소의 모든 Controller/보안 필터, 관리자 엔티티, 세션·CSRF·CORS,
@@ -88,3 +117,4 @@ admin.role은 MySQL 접속 계정 권한과 별개다. SQL 직접 접근/주입/
 - [OWASP SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html): DB 계정 최소 권한.
 - [OWASP REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html): 요청량 제한과 리소스 남용.
 
+</details>

@@ -23,5 +23,7 @@ public record PlaceResponse(String station, int radiusMeters, List<Candidate> pl
             AvailabilityStatus wifiStatus, AvailabilityStatus reservationStatus, SizeLevel sizeLevel,
             Suitability suitability,
             @Schema(description = "브랜드 안내 기반 가능성. 지점별 확인값이 아니며 정렬에 미사용")
-            WifiHint wifiHint) {}
+            WifiHint wifiHint,
+            @Schema(description = "공통 place_identity.id. 상세·별점·도보에 사용. 미발급 외부 후보는 null이며 sourceId와 구분한다")
+            Long placeId) {}
 }

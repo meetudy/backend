@@ -23,14 +23,16 @@ public class PlaceService {
     private final CuratedPlaceStationService curated;
     private final KakaoPlaceCollector collector;
     private final StationSearchCenter centers;
+    private final com.example.demo.place.repository.RatingPlaceRepository identities;
     private final PlaceSuitabilityClassifier classifier = new PlaceSuitabilityClassifier();
     private final BrandFacilityHintPolicy hints = new BrandFacilityHintPolicy();
 
     public PlaceService(CuratedPlaceStationService curated, KakaoPlaceCollector collector,
-                        StationSearchCenter centers) {
+                        StationSearchCenter centers, com.example.demo.place.repository.RatingPlaceRepository identities) {
         this.curated = curated;
         this.collector = collector;
         this.centers = centers;
+        this.identities = identities;
     }
 
     // 외부 응답을 기다리는 동안 DB 트랜잭션을 유지하지 않는다. 자체 조회는 별도 서비스에서 끝낸다.
@@ -51,6 +53,8 @@ public class PlaceService {
                           StationSearchCenter.Coordinate center) {
         List<Candidate> result = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        // 외부 대기가 끝난 뒤 연결만 일괄 조회한다. 자체 ID와 공통 ID의 숫자가 같다고 가정하지 않는다.
+        var identityIds = identities.findIdentityIdsByKakaoIds(live.stream().map(KakaoPlace::id).distinct().toList());
         for (var link : own) {
             var p = link.getCuratedPlace();
             if (p.getKakaoPlaceId() != null && !p.getKakaoPlaceId().isBlank()) seen.add(p.getKakaoPlaceId());
@@ -59,7 +63,7 @@ public class PlaceService {
                     link.getStraightLineDistanceMeters(), status(p), p.getPowerLevel(), p.getSeatLevel(),
                     p.getWifiStatus(), p.getReservationStatus(), p.getSizeLevel(), Suitability.NORMAL,
                     p.getWifiStatus() == AvailabilityStatus.UNKNOWN ? hints.infer(p.getName()).wifiHint()
-                            : BrandFacilityHintPolicy.WifiHint.UNKNOWN));
+                            : BrandFacilityHintPolicy.WifiHint.UNKNOWN, p.getPlaceIdentity().getId()));
         }
         for (var p : live) {
             if (seen.contains(p.id())) continue; // ID가 같으면 자체 정보 보존. 이름만으로 병합하지 않는다.
@@ -81,7 +85,8 @@ public class PlaceService {
                     lat, lon, p.road_address_name() == null || p.road_address_name().isBlank()
                     ? p.address_name() : p.road_address_name(), p.place_url(), distance,
                     FacilityStatus.UNKNOWN, PowerLevel.UNKNOWN, SeatLevel.UNKNOWN, AvailabilityStatus.UNKNOWN,
-                    AvailabilityStatus.UNKNOWN, SizeLevel.UNKNOWN, suitability, hints.infer(p.place_name()).wifiHint()));
+                    AvailabilityStatus.UNKNOWN, SizeLevel.UNKNOWN, suitability, hints.infer(p.place_name()).wifiHint(),
+                    identityIds.get(p.id())));
         }
         return result.stream().sorted(ORDER).toList();
     }

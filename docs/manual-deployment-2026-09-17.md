@@ -1,3 +1,5 @@
+> **2026-09-23 배포 현황:** AWS V21·상세/도보·별점 HTTP 확인 및 ERROR Slack 활성화/별도 시험 프로세스 수신까지 기록됐다. 정기 알림의 첫 작업→완료 기록, 프론트 전체 연동, 최신 1분 캐시 배포는 미확인이다. [현재 상태](current-system-status.md). 아래 최초 준비 절차는 신규 환경용이며 이미 적용한 SQL·계정 준비를 무조건 반복하지 않는다.
+
 > **2026-09-21 알림 배포 확인:** 사용자 터미널 결과 기준 V20 적용·RabbitMQ 기동·Slack Webhook 수신·알림 플래그 4개 true 및 소비자 연결 확인. 첫 정기 전체 실행은 후속 확인. [.env.app·권한·큐 확인 기록](notification-aws-readiness-2026-09-21.md)을 따른다.
 
 # Lightsail 테스트 서버 수동 GitHub Actions 배포

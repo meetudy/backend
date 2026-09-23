@@ -1,982 +1,611 @@
-<mxfile host="app.diagrams.net" agent="midpoint-finder" version="24.0.0">
-  <diagram name="1. 모임 도메인" id="meeting-domain">
-    <mxGraphModel dx="1900" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3800" pageHeight="1850" math="0" shadow="0">
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-09-23T00:00:00.000Z" agent="schema-documentation" version="24.7.17" type="device">
+  <diagram id="current-1" name="1. 공통 장소·역 연결">
+    <mxGraphModel dx="1640" dy="1040" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="ttl1" value="&lt;b&gt;V5 적용 논리 모델 — 모임·큐레이션 장소·시설 제보 승인 도메인&lt;/b&gt;&lt;br&gt;Chen 표기법 · 2026-09-10 · SQL·JPA 적용 완료 · 일반 사용자 계정 없이 관리자만 인증" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="40" y="20" width="760" height="55" as="geometry" />
+        <mxCell id="title" value="공통 장소 식별과 자체 장소 — V13 / 현재 V21" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="lgd1" value="&lt;b&gt;범례&lt;/b&gt;&amp;nbsp; ▭ 엔티티 &amp;nbsp;|&amp;nbsp; ▤ 약한 엔티티 &amp;nbsp;|&amp;nbsp; ◇ 관계 &amp;nbsp;|&amp;nbsp; ◈ 식별 관계&lt;br&gt;◯ 속성 &amp;nbsp;|&amp;nbsp; ◎ 다중값 속성(현재 없음) &amp;nbsp;|&amp;nbsp; 점선 타원 = 유도 속성 &amp;nbsp;|&amp;nbsp; &lt;u&gt;밑줄&lt;/u&gt; 기본키&lt;br&gt;복합 속성 = 일반 타원에서 하위 속성 분기 &amp;nbsp;|&amp;nbsp; 부분키 = 점선 밑줄" style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#f5f5f5;strokeColor=#999999;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="1940" y="20" width="900" height="75" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="E_ROOM" value="ROOM&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;모임&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="820" y="390" width="160" height="70" as="geometry" />
+        <mxCell id="note" value="place_identity.id = 공통 장소 ID · curated_place.id = 자체 장소 행 ID. 숫자가 같다는 제약은 없다.&lt;br&gt;curated_place.place_identity_id는 NOT NULL UNIQUE FK: 공통 장소당 자체 장소 0..1개, 자체 장소당 공통 장소 정확히1개.&lt;br&gt;kakao_place_id는 nullable UNIQUE 외부 연결값이며 카카오 DB로 향하는 FK가 아니다. 기존 curated_place.kakao_place_id도 물리 DB에 보존한다.&lt;br&gt;역 연결은 (curated_place_id,station_name) 복합 PK. 800m 안의 모든 지원 역, 최대3개 제한 없음. 역명에는 물리 STATION FK 없음.&lt;br&gt;목록 응답 placeId 추가는 DB 변경이 아니다. 자체 FK/기존 외부 ID를 읽고 미발급 후보는 null. AWS 배포·프론트 반영은 별도다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="745" width="1560" height="255" />
         </mxCell>
-        <mxCell id="E_PART" value="PARTICIPANT&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;참가자&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="280" y="390" width="180" height="70" as="geometry" />
+        <mxCell id="identity" value="PLACE_IDENTITY" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="60" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="E_STN" value="STATION&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;역&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="820" y="850" width="160" height="70" as="geometry" />
+        <mxCell id="identity-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="25" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="E_PLACE" value="CURATED_PLACE&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;자체 큐레이션 장소&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="1650" y="800" width="190" height="75" as="geometry" />
+        <mxCell id="identity-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identity" target="identity-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="E_REPORT" value="FACILITY_REPORT&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;시설 제보 원본&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="2620" y="810" width="190" height="75" as="geometry" />
+        <mxCell id="identity-a1" value="kakao_place_id&lt;br&gt;선택·UNIQUE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="205" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="E_ADMIN" value="ADMIN&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;심사 관리자&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="3290" y="810" width="180" height="70" as="geometry" />
+        <mxCell id="identity-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identity" target="identity-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="R_JOIN" value="참여" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="580" y="390" width="120" height="70" as="geometry" />
+        <mxCell id="curated" value="CURATED_PLACE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="680" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="R_FROM" value="출발" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="310" y="850" width="120" height="70" as="geometry" />
+        <mxCell id="curated-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="645" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="R_CFS" value="확정역" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="840" y="630" width="120" height="70" as="geometry" />
+        <mxCell id="curated-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="curated-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="R_NEAR" value="위치" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1250" y="850" width="120" height="70" as="geometry" />
+        <mxCell id="curated-a1" value="place_identity_id&lt;br&gt;FK·UNIQUE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="825" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="R_PLACE_REPORT" value="제보대상" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="2280" y="815" width="125" height="70" as="geometry" />
+        <mxCell id="curated-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="curated-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="R_ADMIN_REPORT" value="심사" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="2980" y="815" width="125" height="70" as="geometry" />
+        <mxCell id="stationlink" value="CURATED_PLACE_STATION" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1300" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="A_R_id" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="600" y="175" width="90" height="40" as="geometry" />
+        <mxCell id="stationlink-a0" value="&lt;u&gt;curated_place_id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1265" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="A_R_code" value="code&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;(초대링크)&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="720" y="115" width="95" height="45" as="geometry" />
+        <mxCell id="stationlink-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="stationlink" target="stationlink-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="A_R_title" value="title" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="850" y="100" width="90" height="40" as="geometry" />
+        <mxCell id="stationlink-a1" value="&lt;u&gt;station_name&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1445" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="A_R_expected" value="expected_participant_count&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;최소 3명&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="835" y="180" width="145" height="50" as="geometry" />
+        <mxCell id="stationlink-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="stationlink" target="stationlink-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="A_R_scheduled" value="scheduled_at&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;표시·공유용&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="700" y="275" width="120" height="45" as="geometry" />
+        <mxCell id="identifies" value="공통 식별" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="440.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="A_R_host" value="host_token" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="990" y="110" width="100" height="45" as="geometry" />
+        <mxCell id="identifies-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identity" target="identifies">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="A_R_status" value="status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1110" y="180" width="90" height="40" as="geometry" />
+        <mxCell id="identifies-r" value="0..1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identifies" target="curated">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="A_R_exp" value="expires_at" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1095" y="275" width="95" height="40" as="geometry" />
+        <mxCell id="near" value="역 연결" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1060.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="A_R_snapshot" value="confirmed_place_snapshot" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1170" y="380" width="170" height="48" as="geometry" />
+        <mxCell id="near-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="near">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="A_P_nick" value="nickname&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;중복 허용&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="170" y="205" width="115" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="A_S_name" value="&lt;u&gt;name&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="840" y="990" width="90" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_NEAR_DISTANCE" value="straight_line_distance_meters&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;유도·저장값&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;dashed=1;dashPattern=6 4;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1195" y="1000" width="185" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_id" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1470" y="625" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_name" value="name" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1580" y="585" width="90" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_address" value="road_address" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1700" y="580" width="115" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_type" value="place_type" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1840" y="615" width="100" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_visibility" value="visibility_status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1960" y="670" width="130" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_kakao_id" value="kakao_place_id" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2050" y="760" width="120" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_geo" value="coordinates" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1430" y="1020" width="105" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_CP_facility" value="facility_values" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1680" y="1050" width="125" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_id" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="2480" y="650" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_submitter_type" value="submitter_type" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2540" y="555" width="115" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_source_type" value="source_type" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2680" y="535" width="105" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_status" value="report_status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2810" y="580" width="115" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_observed" value="observed_at" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2940" y="680" width="110" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_evidence_ref" value="evidence_reference" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="2850" y="1010" width="140" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_note" value="note" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2630" y="1050" width="90" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_FR_facility" value="reported_facility_values" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="2480" y="970" width="165" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="A_REVIEWED_AT" value="reviewed_at" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2990" y="1050" width="105" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_REJECTION_REASON" value="rejection_reason" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="3100" y="990" width="130" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="A_ADM_id" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="3210" y="650" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_ADM_login" value="login_id" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="3330" y="590" width="95" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_ADM_name" value="display_name" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="3470" y="650" width="110" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="A_ADM_status" value="admin_status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="3500" y="760" width="110" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="l1" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_id">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l2" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_code">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l3" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_title">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l4" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_expected">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l5" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_scheduled">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l6" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_host">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l7" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_status">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l8" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_exp">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_snapshot" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ROOM" target="A_R_snapshot">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_part1" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PART" target="A_P_nick">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_station" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_STN" target="A_S_name">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_near_distance" style="endArrow=none;html=1;strokeWidth=1;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="R_NEAR" target="A_NEAR_DISTANCE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp1" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_id">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp2" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_name">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp3" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_address">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp4" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_type">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp5" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_visibility">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp6" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_kakao_id">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp_geo" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_geo">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_cp_fac" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PLACE" target="A_CP_facility">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr1" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_id">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr2" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_submitter_type">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr_source" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_source_type">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr4" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_status">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr5" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_observed">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr7" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_evidence_ref">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr9" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_note">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_fr_fac" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_REPORT" target="A_FR_facility">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_review1" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="R_ADMIN_REPORT" target="A_REVIEWED_AT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_review2" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="R_ADMIN_REPORT" target="A_REJECTION_REASON">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_admin1" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ADMIN" target="A_ADM_id">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_admin2" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ADMIN" target="A_ADM_login">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_admin4" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ADMIN" target="A_ADM_name">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_admin5" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_ADMIN" target="A_ADM_status">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r1a" value="1" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="E_ROOM" target="R_JOIN">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r1b" value="N" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="R_JOIN" target="E_PART">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r2a" value="N" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="E_PART" target="R_FROM">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r2b" value="1" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="R_FROM" target="E_STN">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r3a" value="N" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;" edge="1" parent="1" source="E_ROOM" target="R_CFS">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r3b" value="0..1" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;" edge="1" parent="1" source="R_CFS" target="E_STN">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r5a" value="M" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="E_PLACE" target="R_NEAR">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r5b" value="N" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="R_NEAR" target="E_STN">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r6a" value="1" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="E_PLACE" target="R_PLACE_REPORT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r6b" value="0..N" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="R_PLACE_REPORT" target="E_REPORT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r7a" value="0..N" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="E_ADMIN" target="R_ADMIN_REPORT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="r7b" value="0..1" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;verticalAlign=bottom;" edge="1" parent="1" source="R_ADMIN_REPORT" target="E_REPORT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="n1" value="&lt;b&gt;⚠ STATION 은 물리 테이블이 없다&lt;/b&gt;&lt;br&gt;논리적으로는 엔티티지만 DB에는 (역, 노선) 노드만 있다.&lt;br&gt;실제 역은 StationIndex가 메모리에서 묶으며,&lt;br&gt;물리 모델에서는 station_name 문자열이 이 엔티티를 대신한다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="120" y="1000" width="430" height="95" as="geometry" />
-        </mxCell>
-        <mxCell id="n2" value="&lt;b&gt;확정장소는 ROOM의 스냅샷이다&lt;/b&gt;&lt;br&gt;CURATED와 KAKAO_LIVE 모두 선택되므로 현재 장소를 FK로 참조하지 않는다.&lt;br&gt;confirmed_place_snapshot의 세부값(source·source_id·이름·URL·주소·좌표)은 데이터 사전/물리 ERD에서 관리한다.&lt;br&gt;KAKAO_LIVE는 요청 메모리에서만 사용하고 별도 엔티티로 저장하지 않는다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="1260" y="85" width="650" height="115" as="geometry" />
-        </mxCell>
-        <mxCell id="n3" value="&lt;b&gt;PARTICIPANT 식별 — 2026-09-15 V15&lt;/b&gt;&lt;br&gt;id가 참가자 기본키다. 닉네임·출발역 중복을 허용한다.&lt;br&gt;(room_id, id)는 일반 인덱스이며 닉네임 UNIQUE는 제거했다.&lt;br&gt;대리 입력 때문에 누가 입력했는지는 저장하지 않는다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="90" y="510" width="500" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="n6" value="&lt;b&gt;CURATED_PLACE — STATION은 M:N&lt;/b&gt;&lt;br&gt;위치 관계의 straight_line_distance_meters는 좌표로 계산되는 유도 속성이지만 거리순 조회를 위해 물리 DB에 저장한다.&lt;br&gt;장소당 가까운 지원 역 최대 3개를 연결한다. curated_place_station은 별도 id 없이 (curated_place_id, station_name)을 복합 PK로 쓰며, STATION 물리 FK는 없다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="580" y="1190" width="700" height="120" as="geometry" />
-        </mxCell>
-        <mxCell id="n7" value="&lt;b&gt;시설 현재값과 제보 원본&lt;/b&gt;&lt;br&gt;CURATED_PLACE.facility_values는 승인된 현재 읽기값이고 FACILITY_REPORT.reported_facility_values는 기존 장소의 부분 수정 제보다.&lt;br&gt;익명 신규 장소와 최초 시설값은 3번 페이지 PLACE_SUBMISSION에서 승인한 뒤 CURATED_PLACE에 반영한다.&lt;br&gt;size_level 예측은 조사 우선순위에만 쓰고 승인된 시설 사실로 노출하지 않는다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="1330" y="1260" width="820" height="120" as="geometry" />
-        </mxCell>
-        <mxCell id="n9" value="&lt;b&gt;값 정의와 그림에서 생략한 필드&lt;/b&gt;&lt;br&gt;FACILITY_VALUES = power_level · seat_level · wifi_status · reservation_status · size_level&lt;br&gt;REPORT_STATUS = PENDING · APPROVED · REJECTED / PLACE_VISIBILITY = ACTIVE · REVIEW_REQUIRED · HIDDEN&lt;br&gt;SUBMITTER_TYPE = ANONYMOUS · GDG · ADMIN · SYSTEM / SOURCE_TYPE = GITHUB · BLOG · OTHER · NULL&lt;br&gt;observed_at은 실제 관찰일, created_at은 DB 등록일이며 collected_at은 만들지 않는다.&lt;br&gt;UNKNOWN은 ‘없음’이 아니라 ‘미확인’이다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="2230" y="1260" width="760" height="150" as="geometry" />
-        </mxCell>
-        <mxCell id="n10" value="&lt;b&gt;관리자 심사와 물리 FK&lt;/b&gt;&lt;br&gt;현재는 제보당 최종 심사 0..1회라 REVIEW_ACTION 엔티티를 만들지 않는다.&lt;br&gt;FACILITY_REPORT는 독립 id PK와 place_id FK를 갖고, reviewed_by_admin_id는 승인 전 NULL인 ADMIN FK가 된다.&lt;br&gt;심사 시 report_status·reviewed_at·rejection_reason을 기록한다.&lt;br&gt;재심사 이력을 보존해야 할 때만 REVIEW_ACTION을 별도 엔티티로 추가한다.&lt;br&gt;V10 role: REVIEWER / OPERATOR / SUPER_ADMIN. 상태와 역할은 별개.&lt;br&gt;세션·5회 실패/15분 잠금은 메모리이며 DB 속성이 아니다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="3020" y="1200" width="700" height="185" as="geometry" />
-        </mxCell>
-        <mxCell id="A_ADM_role" value="role" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="3500" y="850" width="170" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="A_ADM_role_edge" style="endArrow=none;html=1;" edge="1" parent="1" source="E_ADMIN" target="A_ADM_role">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="A_P_id" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="330" y="205" width="115" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="l_part_id" style="endArrow=none;html=1;strokeWidth=1;" edge="1" parent="1" source="E_PART" target="A_P_id">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="near-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="near" target="stationlink">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="2. 지하철 그래프" id="subway-domain">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1150" math="0" shadow="0">
+  <diagram id="current-2" name="2. 모임·참가자">
+    <mxGraphModel dx="1640" dy="1040" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="ttl2" value="&lt;b&gt;논리 모델 — 지하철 그래프&lt;/b&gt;&lt;br&gt;노드 분리 모델이 왜 필요한지가 여기서 드러난다" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="40" y="20" width="520" height="50" as="geometry" />
+        <mxCell id="title" value="모임과 참가자 — V12·V15" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="S_STN" value="STATION&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;역 · 659개&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="200" y="180" width="160" height="70" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="S_LINE" value="LINE&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;노선 · 25개&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="200" y="700" width="160" height="70" as="geometry" />
+        <mxCell id="note" value="참가자는 id로 식별하며 같은 모임에서 닉네임·출발역 중복을 허용한다. 약한 엔티티/닉네임 부분키로 표현하지 않는다.&lt;br&gt;participant.room_id NOT NULL FK → room.id, ON DELETE CASCADE. (room_id,id)는 일반 인덱스다.&lt;br&gt;예상 인원은 DB CHECK 3~8. 실제 최대8명·추천 최소3명은 서비스가 확인하며 동시 추가는 모임 행 잠금으로 제어한다.&lt;br&gt;station_name은 메모리 대표 역 이름이고 물리 STATION FK가 아니다. 입력자와 참가자를 일대일로 인증하지 않는다.&lt;br&gt;host_token·confirmed_*는 기존 호환 컬럼이다. 확정/재확정 API는 제외. 초대 UI의 MVP 제외 가능성과 기존 코드 API 유지는 구분한다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="745" width="1560" height="255" />
         </mxCell>
-        <mxCell id="S_NODE" value="STATION_NODE&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;(역, 노선) 노드 · 801개&lt;/font&gt;" style="shape=ext;double=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="740" y="440" width="200" height="70" as="geometry" />
+        <mxCell id="room" value="ROOM" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="220" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="S_R1" value="속한다" style="rhombus;double=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="460" y="230" width="120" height="70" as="geometry" />
+        <mxCell id="room-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="185" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="S_R2" value="속한다" style="rhombus;double=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="460" y="650" width="120" height="70" as="geometry" />
+        <mxCell id="room-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="room" target="room-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="S_R3" value="연결&lt;br&gt;(EDGE)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1160" y="435" width="140" height="80" as="geometry" />
+        <mxCell id="room-a1" value="code&lt;br&gt;UNIQUE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="365" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="S_A1" value="&lt;u&gt;name&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="90" y="80" width="90" height="40" as="geometry" />
+        <mxCell id="room-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="room" target="room-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="S_A2" value="&lt;u&gt;line_no&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="90" y="830" width="90" height="40" as="geometry" />
+        <mxCell id="participant" value="PARTICIPANT" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1130" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="S_A3" value="station_code" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="690" y="290" width="110" height="40" as="geometry" />
+        <mxCell id="participant-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1095" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="S_A4" value="timetable_code" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="840" y="290" width="125" height="40" as="geometry" />
+        <mxCell id="participant-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="participant" target="participant-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="S_A5" value="좌표" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="770" y="620" width="90" height="40" as="geometry" />
+        <mxCell id="participant-a1" value="nickname&lt;br&gt;중복 허용" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1275" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="S_A5a" value="latitude" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="680" y="725" width="85" height="35" as="geometry" />
+        <mxCell id="participant-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="participant" target="participant-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="S_A5b" value="longitude" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="815" y="735" width="90" height="35" as="geometry" />
+        <mxCell id="membership" value="참여" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="745.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="S_A6" value="is_supported" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="985" y="590" width="110" height="40" as="geometry" />
+        <mxCell id="membership-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="room" target="membership">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="S_A7" value="seconds&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;(분 아님)&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1400" y="290" width="100" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="S_A8" value="edge_type&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;RIDE / TRANSFER&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1410" y="425" width="135" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="S_A9" value="source&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;TIMETABLE / ESTIMATED&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1400" y="560" width="155" height="50" as="geometry" />
-        </mxCell>
-        <mxCell id="sl1" style="endArrow=none;html=1;" edge="1" parent="1" source="S_STN" target="S_A1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl2" style="endArrow=none;html=1;" edge="1" parent="1" source="S_LINE" target="S_A2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl3" style="endArrow=none;html=1;" edge="1" parent="1" source="S_NODE" target="S_A3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl4" style="endArrow=none;html=1;" edge="1" parent="1" source="S_NODE" target="S_A4">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl5" style="endArrow=none;html=1;" edge="1" parent="1" source="S_NODE" target="S_A5">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl6" style="endArrow=none;html=1;" edge="1" parent="1" source="S_A5" target="S_A5a">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl7" style="endArrow=none;html=1;" edge="1" parent="1" source="S_A5" target="S_A5b">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl8" style="endArrow=none;html=1;" edge="1" parent="1" source="S_NODE" target="S_A6">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl9" style="endArrow=none;html=1;" edge="1" parent="1" source="S_R3" target="S_A7">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl10" style="endArrow=none;html=1;" edge="1" parent="1" source="S_R3" target="S_A8">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sl11" style="endArrow=none;html=1;" edge="1" parent="1" source="S_R3" target="S_A9">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sr1a" value="1" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;" edge="1" parent="1" source="S_STN" target="S_R1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sr1b" value="N" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;" edge="1" parent="1" source="S_R1" target="S_NODE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sr2a" value="1" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;" edge="1" parent="1" source="S_LINE" target="S_R2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sr2b" value="N" style="endArrow=none;html=1;strokeWidth=2;fontSize=14;fontStyle=1;" edge="1" parent="1" source="S_R2" target="S_NODE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sr3a" value="N (from)" style="endArrow=none;html=1;strokeWidth=2;fontSize=12;fontStyle=1;verticalAlign=bottom;exitX=1;exitY=0.2;exitDx=0;exitDy=0;" edge="1" parent="1" source="S_NODE" target="S_R3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sr3b" value="M (to)" style="endArrow=none;html=1;strokeWidth=2;fontSize=12;fontStyle=1;verticalAlign=top;exitX=1;exitY=0.8;exitDx=0;exitDy=0;" edge="1" parent="1" source="S_NODE" target="S_R3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="sn1" value="&lt;b&gt;STATION_NODE 는 STATION × LINE 의 교차 엔티티다&lt;/b&gt;&lt;br&gt;&quot;강남&quot;은 역이지만 그래프의 노드는 &quot;강남:2호선&quot;과&lt;br&gt;&quot;강남:신분당선&quot; 둘이다. 노드로 쪼개지 않고 역만으로&lt;br&gt;그래프를 만들면 환승 시간을 표현할 수 없다.&lt;br&gt;&lt;br&gt;&lt;b&gt;환승&lt;/b&gt; = 같은 STATION 에 속한 다른 NODE 를 잇는 EDGE&lt;br&gt;(edge_type = TRANSFER)" style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="620" y="830" width="430" height="130" as="geometry" />
-        </mxCell>
-        <mxCell id="sn2" value="&lt;b&gt;EDGE 는 방향이 있다&lt;/b&gt;&lt;br&gt;비대칭이 두 층위에서 다르게 나타난다 (실측):&lt;br&gt;&amp;nbsp;· 간선 — 950 무방향 쌍 중 &lt;b&gt;159개&lt;/b&gt; 가 상·하행 다름 (16.7%)&lt;br&gt;&amp;nbsp;· 경로 — 216,811 역 쌍 중 &lt;b&gt;100,320개&lt;/b&gt; 가 비대칭 (46.3%)&lt;br&gt;경로는 여러 간선을 거치므로 하나만 비대칭이어도 전체가 비대칭이다.&lt;br&gt;&lt;b&gt;16.7% 가 46.3% 로 증폭된다.&lt;/b&gt;&lt;br&gt;&lt;br&gt;그래서 대칭성 검증을 쓸 수 없고, 대신&lt;br&gt;전치 그래프 일관성 d(a,b) = d_T(b,a) 를 쓴다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="1090" y="660" width="440" height="160" as="geometry" />
-        </mxCell>
-        <mxCell id="sn3" value="&lt;b&gt;⚠ 논리 ≠ 물리&lt;/b&gt;&lt;br&gt;STATION 과 LINE 은 &lt;b&gt;테이블로 존재하지 않는다.&lt;/b&gt;&lt;br&gt;station_nodes 테이블에 station_name / line_no 컬럼으로&lt;br&gt;들어 있을 뿐이다 (비정규화).&lt;br&gt;&lt;br&gt;ETL 산출물을 그대로 쓰기로 한 M1 결정 때문이고,&lt;br&gt;659개 &quot;역&quot;은 부팅 시 StationIndex 가 메모리에서 만든다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="60" y="390" width="390" height="130" as="geometry" />
+        <mxCell id="membership-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="membership" target="participant">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="3. 익명 장소 제안" id="place-submission-domain">
-    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2600" pageHeight="1600" math="0" shadow="0">
+  <diagram id="current-3" name="3. 제보·심사">
+    <mxGraphModel dx="1640" dy="1040" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="PS_TTL" value="&lt;b&gt;V10 익명 장소 제안·관리자 역할 모델&lt;/b&gt;&lt;br&gt;Chen 표기법 · 2026-09-10 · 익명 제출자는 계정 엔티티가 없다&lt;br&gt;공개 제안: ID·링크·시설만 저장. 이름·주소·좌표 NULL. 관리자 role은 단일값 속성." style="text;html=1;align=left;verticalAlign=top;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="40" y="20" width="780" height="75" as="geometry" />
+        <mxCell id="title" value="익명 신규·수정 제보와 관리자 승인 — 현재 V21" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="PS_LEGEND" value="&lt;b&gt;범례&lt;/b&gt;&amp;nbsp; ▭ 엔티티 &amp;nbsp;|&amp;nbsp; ◇ 관계 &amp;nbsp;|&amp;nbsp; ◯ 속성 &amp;nbsp;|&amp;nbsp; &lt;u&gt;밑줄&lt;/u&gt; 기본키&lt;br&gt;복합 속성 = 일반 타원에서 하위 속성 분기 &amp;nbsp;|&amp;nbsp; 익명 제출 = submitter_type 속성, USER 엔티티 없음" style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#f5f5f5;strokeColor=#999999;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="1430" y="20" width="1040" height="65" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="PS_SUB" value="PLACE_SUBMISSION&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;승인 전 신규 카페 제안&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="850" y="650" width="220" height="78" as="geometry" />
+        <mxCell id="note" value="공개 접수는 카카오 ID·링크 + 시설 최소1개, 선택 설명·JPEG 사진이다. 일반 USER 엔티티/계정 FK는 없다.&lt;br&gt;reviewed_by_admin_id와 resolved_curated_place_id는 nullable FK. 승인/반려 상태와 필수 검수 정보는 CHECK 및 서비스로 검사한다.&lt;br&gt;PENDING → APPROVED 또는 REJECTED 한 번 처리. 승인 시 선택 기본정보 보완 가능, 원본 비교 기록은 보존한다.&lt;br&gt;제보에 직접 place_identity_id FK·submitted_place_type·conversation_status는 없다. 현재 유형은 CAFE다.&lt;br&gt;ADMIN의 REVIEWER/OPERATOR/SUPER_ADMIN 모두 검수 가능. 계정 활성 상태·역할을 요청/서비스에서 재확인한다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="745" width="1560" height="255" />
         </mxCell>
-        <mxCell id="PS_CURATED" value="CURATED_PLACE&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;승인된 현재 장소&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="1950" y="480" width="200" height="75" as="geometry" />
+        <mxCell id="admin" value="ADMIN" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="60" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="PS_ADMIN" value="ADMIN&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;심사 관리자&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;fontStyle=1" vertex="1" parent="1">
-          <mxGeometry x="1950" y="930" width="190" height="72" as="geometry" />
+        <mxCell id="admin-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="25" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="PS_RESOLVE" value="승인결과" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1450" y="500" width="130" height="75" as="geometry" />
+        <mxCell id="admin-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="admin" target="admin-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_REVIEW" value="심사" style="rhombus;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1450" y="930" width="130" height="75" as="geometry" />
+        <mxCell id="admin-a1" value="role" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="205" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="PS_A_ID" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="710" y="350" width="80" height="40" as="geometry" />
+        <mxCell id="admin-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="admin" target="admin-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_SUBMITTER" value="submitter_type&lt;br&gt;&lt;font style=&quot;font-size:9px&quot;&gt;ANONYMOUS 포함&lt;/font&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="850" y="300" width="135" height="50" as="geometry" />
+        <mxCell id="submission" value="PLACE_SUBMISSION" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="680" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="PS_A_SOURCE" value="source_type" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1040" y="340" width="110" height="42" as="geometry" />
+        <mxCell id="submission-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="645" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="PS_A_STATUS" value="submission_status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1090" y="480" width="140" height="44" as="geometry" />
+        <mxCell id="submission-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="submission-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_PLACE" value="submitted_place_info" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="480" y="650" width="150" height="45" as="geometry" />
+        <mxCell id="submission-a1" value="submission_status" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="825" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="PS_A_NAME" value="name (nullable)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="190" y="500" width="90" height="40" as="geometry" />
+        <mxCell id="submission-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="submission-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_ADDRESS" value="road_address (nullable)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="120" y="640" width="120" height="42" as="geometry" />
+        <mxCell id="curated" value="CURATED_PLACE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1300" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="PS_A_COORD" value="coordinates" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="180" y="780" width="110" height="42" as="geometry" />
+        <mxCell id="curated-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1265" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="PS_A_LAT" value="latitude" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="60" y="900" width="90" height="40" as="geometry" />
+        <mxCell id="curated-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="curated-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_LON" value="longitude" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="260" y="900" width="95" height="40" as="geometry" />
+        <mxCell id="curated-a1" value="visibility_status" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1445" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="PS_A_FACILITY" value="submitted_facility_values" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="760" y="930" width="180" height="48" as="geometry" />
+        <mxCell id="curated-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="curated-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_POWER" value="power_level" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="420" y="1110" width="110" height="40" as="geometry" />
+        <mxCell id="review" value="최종 심사" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="440.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="PS_A_SEAT" value="seat_level" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="590" y="1190" width="105" height="40" as="geometry" />
+        <mxCell id="review-l" value="0..1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="admin" target="review">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_WIFI" value="wifi_status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="760" y="1220" width="105" height="40" as="geometry" />
+        <mxCell id="review-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="review" target="submission">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_RESERVATION" value="reservation_status" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="930" y="1190" width="130" height="40" as="geometry" />
+        <mxCell id="resolve" value="승인 결과" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1060.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="PS_A_SIZE" value="size_level" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1110" y="1110" width="105" height="40" as="geometry" />
+        <mxCell id="resolve-l" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="resolve">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="PS_A_REVIEWED" value="reviewed_at" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1390" y="1110" width="110" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_A_REJECTION" value="rejection_reason" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1550" y="1110" width="135" height="42" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_A_CURATED_ID" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="2040" y="320" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_A_ADMIN_ID" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="2040" y="1090" width="80" height="40" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_ID" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_SUB" target="PS_A_ID">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_SUBMITTER" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_SUB" target="PS_A_SUBMITTER">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_SOURCE" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_SUB" target="PS_A_SOURCE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_STATUS" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_SUB" target="PS_A_STATUS">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_PLACE" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_SUB" target="PS_A_PLACE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_NAME" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_PLACE" target="PS_A_NAME">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_ADDRESS" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_PLACE" target="PS_A_ADDRESS">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_COORD" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_PLACE" target="PS_A_COORD">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_LAT" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_COORD" target="PS_A_LAT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_LON" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_COORD" target="PS_A_LON">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_FACILITY" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_SUB" target="PS_A_FACILITY">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_POWER" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_FACILITY" target="PS_A_POWER">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_SEAT" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_FACILITY" target="PS_A_SEAT">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_WIFI" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_FACILITY" target="PS_A_WIFI">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_RESERVATION" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_FACILITY" target="PS_A_RESERVATION">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_SIZE" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_A_FACILITY" target="PS_A_SIZE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_REVIEWED" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_REVIEW" target="PS_A_REVIEWED">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_REJECTION" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_REVIEW" target="PS_A_REJECTION">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_CURATED_ID" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_CURATED" target="PS_A_CURATED_ID">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_L_ADMIN_ID" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_ADMIN" target="PS_A_ADMIN_ID">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_R_RESOLVE_SUB" value="0..1" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;" edge="1" parent="1" source="PS_RESOLVE" target="PS_SUB">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_R_RESOLVE_PLACE" value="0..N" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;" edge="1" parent="1" source="PS_CURATED" target="PS_RESOLVE">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_R_REVIEW_SUB" value="0..1" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;" edge="1" parent="1" source="PS_REVIEW" target="PS_SUB">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_R_REVIEW_ADMIN" value="0..N" style="endArrow=none;html=1;strokeWidth=2;fontSize=13;fontStyle=1;" edge="1" parent="1" source="PS_ADMIN" target="PS_REVIEW">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_NOTE_1" value="&lt;b&gt;익명 사용자는 엔티티가 아니다&lt;/b&gt;&lt;br&gt;계정이나 사용자 FK 없이 submitter_type = ANONYMOUS로 입력 경로만 기록한다.&lt;br&gt;관리 단위는 PLACE_SUBMISSION.id이며, 관리자 승인·반려 기록은 보존한다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="1360" y="1250" width="500" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_NOTE_2" value="&lt;b&gt;승인은 하나의 트랜잭션&lt;/b&gt;&lt;br&gt;새 CURATED_PLACE 생성 또는 기존 장소 병합 → 승인된 시설값 반영 → resolved_curated_place_id와 상태 저장을 함께 처리한다.&lt;br&gt;중간 실패 시 전부 롤백한다." style="text;html=1;align=left;verticalAlign=top;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="1900" y="1250" width="520" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_A_ADMIN_ROLE" value="role" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="2190" y="1040" width="170" height="45" as="geometry" />
-        </mxCell>
-        <mxCell id="PS_A_ADMIN_ROLE_edge" style="endArrow=none;html=1;" edge="1" parent="1" source="PS_ADMIN" target="PS_A_ADMIN_ROLE">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="resolve-r" value="0..1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="resolve" target="curated">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="lookup-v11" name="4. 자동 조회 V11">
-    <mxGraphModel pageWidth="1600" pageHeight="1100">
+  <diagram id="current-4" name="4. 비교·사진">
+    <mxGraphModel dx="1640" dy="1040" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="L_TITLE" value="V11 제안 자동 조회 · 2026-09-11" style="text;html=1;fontSize=22;align=left;" vertex="1" parent="1">
-          <mxGeometry x="80" y="40" width="1000" height="55" as="geometry" />
+        <mxCell id="title" value="제보 원본·공공데이터 비교·DB 사진 — V11·V14" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="L_OWNER" value="PLACE_SUBMISSION" style="rounded=0;html=1;" vertex="1" parent="1">
-          <mxGeometry x="90" y="280" width="250" height="70" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="L_ID" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="150" y="150" width="130" height="50" as="geometry" />
+        <mxCell id="note" value="lookup.submission_id는 제보 PK를 공유하며 FK CASCADE. 제보1건에 비교 기록0..1건. 입력 comparison 자체를 저장하지 않는다.&lt;br&gt;photo는 독립 id PK와 submission_id FK RESTRICT. (submission_id,display_order) UNIQUE, 표시순1~5.&lt;br&gt;JPEG image_data MEDIUMBLOB, 장당 최대5,000,000바이트. 제보당0~5장·합계25,000,000바이트·긴 변2048px 앱 검증.&lt;br&gt;제보·사진·비교 대기 행은 같은 접수 트랜잭션. 접수 커밋 후 공공데이터 비교 실패는 접수를 취소하지 않는다.&lt;br&gt;사진 공개는 APPROVED 제보 + ACTIVE 자체 장소. 승인 시각→제보ID→표시순 누적. 제출 설명은 승인 시 공개값에 반영한다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="745" width="1560" height="255" />
         </mxCell>
-        <mxCell id="L_ID_EDGE" source="L_OWNER" target="L_ID" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="lookup" value="PLACE_SUBMISSION_LOOKUP" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="60" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="L_REL" value="조회 기록" style="rhombus;double=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="460" y="270" width="160" height="90" as="geometry" />
+        <mxCell id="lookup-a0" value="&lt;u&gt;submission_id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="25" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="L_CHILD" value="PLACE_SUBMISSION_LOOKUP" style="shape=ext;double=1;html=1;" vertex="1" parent="1">
-          <mxGeometry x="760" y="280" width="310" height="70" as="geometry" />
+        <mxCell id="lookup-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="lookup" target="lookup-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_OWNER_REL" source="L_OWNER" target="L_REL" value="0..1" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="lookup-a1" value="lookup_status" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="205" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="L_CHILD_REL" source="L_REL" target="L_CHILD" value="1" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="lookup-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="lookup" target="lookup-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_0" value="lookup_status" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="740" y="130" width="210" height="55" as="geometry" />
+        <mxCell id="submission" value="PLACE_SUBMISSION" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="680" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="L_ATTR_0_EDGE" source="L_CHILD" target="L_ATTR_0" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="submission-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="645" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="L_ATTR_1" value="public_place_id" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1000" y="130" width="210" height="55" as="geometry" />
+        <mxCell id="submission-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="submission-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_1_EDGE" source="L_CHILD" target="L_ATTR_1" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="submission-a1" value="submitted_description" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="825" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="L_ATTR_2" value="matched_name" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1150" y="260" width="210" height="55" as="geometry" />
+        <mxCell id="submission-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="submission-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_2_EDGE" source="L_CHILD" target="L_ATTR_2" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="photo" value="PLACE_SUBMISSION_PHOTO" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1300" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="L_ATTR_3" value="matched_road_address" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1150" y="370" width="210" height="55" as="geometry" />
+        <mxCell id="photo-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1265" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="L_ATTR_3_EDGE" source="L_CHILD" target="L_ATTR_3" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="photo-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="photo" target="photo-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_4" value="latitude" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="1040" y="500" width="210" height="55" as="geometry" />
+        <mxCell id="photo-a1" value="image_data&lt;br&gt;MEDIUMBLOB" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1445" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="L_ATTR_4_EDGE" source="L_CHILD" target="L_ATTR_4" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="photo-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="photo" target="photo-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_5" value="longitude" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="800" y="500" width="210" height="55" as="geometry" />
+        <mxCell id="compare" value="비교 기록" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="440.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="L_ATTR_5_EDGE" source="L_CHILD" target="L_ATTR_5" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="compare-l" value="0..1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="lookup" target="compare">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_6" value="data_reference_month" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="540" y="500" width="210" height="55" as="geometry" />
+        <mxCell id="compare-r" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="compare" target="submission">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_6_EDGE" source="L_CHILD" target="L_ATTR_6" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="photos" value="사진 포함" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1060.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="L_ATTR_7" value="created_at" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="540" y="620" width="210" height="55" as="geometry" />
+        <mxCell id="photos-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="photos">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="L_ATTR_7_EDGE" source="L_CHILD" target="L_ATTR_7" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="L_ATTR_8" value="updated_at" style="ellipse;html=1;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="800" y="620" width="210" height="55" as="geometry" />
-        </mxCell>
-        <mxCell id="L_ATTR_8_EDGE" source="L_CHILD" target="L_ATTR_8" value="" style="endArrow=none;html=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="L_NOTE" value="제안당 최대 1건. 소유 제안 없이는 존재하지 않으며 submission_id가 PK 겸 FK다.&lt;br&gt;동일 소유자 안에서 여러 기록을 구분하지 않으므로 별도 부분키는 없다.&lt;br&gt;일치 후보는 공공데이터 값만 저장하며 승인 상태와 독립적이다. 카카오 비교값은 저장하지 않는다.&lt;br&gt;WAITING → PROCESSING → MATCHED / NEEDS_REVIEW / FAILED.&lt;br&gt;기존 V10 도메인 상세는 1~3쪽. 이 쪽은 V11 추가 모델이다." style="text;html=1;align=left;verticalAlign=top;fontSize=14;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry x="80" y="790" width="1350" height="150" as="geometry" />
+        <mxCell id="photos-r" value="0..5" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="photos" target="photo">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="5. 공통 장소 식별 (V13 적용)" id="identity-target">
-    <mxGraphModel page="1" pageWidth="1200" pageHeight="700">
+  <diagram id="current-5" name="5. 익명 별점">
+    <mxGraphModel dx="1640" dy="1040" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="공통 장소 식별 — V13 적용. 기존 카카오 ID 컬럼 유지." style="text;html=1;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="50" y="20" width="1050" height="50" as="geometry" />
+        <mxCell id="title" value="공통 장소에 연결된 익명 별점 — V21" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="identity" value="PLACE_IDENTITY" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="100" y="250" width="210" height="70" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="relation" value="승인 정보 연결" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="460" y="240" width="170" height="90" as="geometry" />
+        <mxCell id="note" value="place_rating의 두 밑줄 속성이 복합 PK. place_identity_id는 공통 장소 FK RESTRICT이며 자체 장소 PK를 참조하지 않는다.&lt;br&gt;anonymous_identifier CHAR(36)는 난수 UUID. 회원 FK/본인 인증이 아니며 초기화·변경하면 새 평가가 가능하다.&lt;br&gt;score INT CHECK 1~5. 동일 장소·UUID의 재평가는 점수만 갱신하고 행 수를 늘리지 않는다. 별도 평가 이력·집계 테이블 없음.&lt;br&gt;외부 대상 첫 별점에서 필요한 공통 ID 생성과 점수 저장은 원자적이다. 목록·상세 읽기만으로 새 ID를 발급하지 않는다.&lt;br&gt;AWS V21·4점 저장→5점 수정→내 점수 조회 확인. 목록 placeId 응답 변경의 배포·프론트 반영은 별도다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="745" width="1560" height="255" />
         </mxCell>
-        <mxCell id="curated" value="CURATED_PLACE" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="790" y="250" width="210" height="70" as="geometry" />
+        <mxCell id="identity" value="PLACE_IDENTITY" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="220" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="iid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="110" width="120" height="50" as="geometry" />
+        <mxCell id="identity-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="185" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="kid" value="kakao_place_id (선택·유일)" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="210" y="110" width="230" height="50" as="geometry" />
+        <mxCell id="identity-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identity" target="identity-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="cid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="830" y="110" width="120" height="50" as="geometry" />
+        <mxCell id="identity-a1" value="kakao_place_id" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="365" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="a" source="identity" target="iid" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="identity-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identity" target="identity-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="b" source="identity" target="kid" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rating" value="PLACE_RATING" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1130" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="c" source="curated" target="cid" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rating-a0" value="&lt;u&gt;place_identity_id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1095" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="d" value="0..1" source="identity" target="relation" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rating-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="rating" target="rating-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e" value="1..1" source="curated" target="relation" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="rating-a1" value="&lt;u&gt;anonymous_identifier&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1275" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="note" value="공통 식별자 0..1 / 자체 장소 1..1. curated_place.place_identity_id NOT NULL UNIQUE FK. 기존 자체 장소 ID·카카오 ID·시설·역 연결 보존. 이름·주소·좌표는 공통 식별자 테이블에 저장하지 않는다." style="text;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="100" y="420" width="950" height="100" as="geometry" />
+        <mxCell id="rating-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="rating" target="rating-a1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="ratings" value="평가 대상" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="745.0" y="345" width="140" height="105" />
+        </mxCell>
+        <mxCell id="ratings-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="identity" target="ratings">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="ratings-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ratings" target="rating">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="score" value="score (1~5)" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1170" y="505" width="200" height="65" />
+        </mxCell>
+        <mxCell id="score-e" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="rating" target="score">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="6. 사진 V14 적용·통합 확장 목표" id="submission-photo-target">
-    <mxGraphModel page="1" pageWidth="1200" pageHeight="950">
+  <diagram id="current-6" name="6. 정기 알림">
+    <mxGraphModel dx="1640" dy="1190" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1190" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="사진·설명 V14 적용 / 공통 ID 직접 제보·유형·대화 가능 확장은 목표" style="text;html=1;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="50" y="20" width="1050" height="50" as="geometry" />
+        <mxCell id="title" value="정기 제보 알림·완료 기록 — V16~V20" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="identity" value="PLACE_SUBMISSION" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="100" y="250" width="210" height="70" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="relation" value="사진 포함" style="rhombus;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="460" y="240" width="170" height="90" as="geometry" />
+        <mxCell id="note" value="receipt.submission_id는 PK/FK, job_id는 FK. 부모 삭제 제한. 한 제보에 완료기록0..1개, 한 작업에 완료기록0..N개.&lt;br&gt;activation은 관계 FK가 없는 독립 singleton(id=1). 최초 활성화 시각 보존. 알림 시각은 한국 로컬 DATETIME(6).&lt;br&gt;job: window_end UNIQUE, 실행권60초·토큰, publish_not_before로 최소120초 발행 간격. 성공과 receipt 저장은 원자적.&lt;br&gt;RabbitMQ·Slack·ERROR 로그 전송기는 DB 엔티티가 아니다. Slack 게시의 정확히 한 번 전달을 보장하지 않는다.&lt;br&gt;AWS 활성화·소비자·Webhook 수신 확인. 첫 정기20시 작업 생성→소비→완료 기록의 전체 검증은 남아 있다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="895" width="1560" height="255" />
         </mxCell>
-        <mxCell id="curated" value="PLACE_SUBMISSION_PHOTO" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="790" y="250" width="210" height="70" as="geometry" />
+        <mxCell id="submission" value="PLACE_SUBMISSION" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="60" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="iid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="110" width="120" height="50" as="geometry" />
+        <mxCell id="submission-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="210" width="200" height="75" />
         </mxCell>
-        <mxCell id="kid" value="submitted_description" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="210" y="110" width="230" height="50" as="geometry" />
+        <mxCell id="submission-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="submission-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="cid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="830" y="110" width="120" height="50" as="geometry" />
+        <mxCell id="receipt" value="SUBMISSION_NOTIFICATION&lt;br&gt;_RECEIPT" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="680" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="a" source="identity" target="iid" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="receipt-a0" value="&lt;u&gt;submission_id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="645" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="b" source="identity" target="kid" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="receipt-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="receipt" target="receipt-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="c" source="curated" target="cid" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="receipt-a1" value="job_id (FK)" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="825" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="d" value="0..5" source="identity" target="relation" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="receipt-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="receipt" target="receipt-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e" value="1..1" source="curated" target="relation" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="job" value="SUBMISSION_NOTIFICATION&lt;br&gt;_JOB" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1300" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="note" value="적용: JPEG image_data DB 저장, 제보당 0~5장, 승인순·제보 ID·표시순 공개. 설명은 제출 시 반영. 미구현 목표: 제보의 공통 장소 FK·유형·대화 가능 확장 및 facility_report 이전·제거." style="text;whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry x="100" y="420" width="950" height="100" as="geometry" />
+        <mxCell id="job-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1265" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="key" value="image_data (MEDIUMBLOB)" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="710" y="350" width="245" height="50" as="geometry" />
+        <mxCell id="job-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="job" target="job-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge_key" source="curated" target="key" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="job-a1" value="window_end&lt;br&gt;UNIQUE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1445" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="order" value="display_order (1~5)" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="970" y="350" width="190" height="50" as="geometry" />
+        <mxCell id="job-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="job" target="job-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge_order" source="curated" target="order" edge="1" parent="1" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="receipt-rel" value="통지 완료" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="440.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="type_attr" value="submitted_place_type (목표·미구현)" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="100" y="570" width="230" height="55" as="geometry" />
+        <mxCell id="receipt-rel-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="submission" target="receipt-rel">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="link_type_attr" source="identity" target="type_attr" edge="1" parent="1" style="endArrow=none;edgeStyle=orthogonalEdgeStyle;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="receipt-rel-r" value="0..1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="receipt-rel" target="receipt">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="talk_attr" value="conversation_status (목표·미구현)" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry x="370" y="570" width="230" height="55" as="geometry" />
+        <mxCell id="job-rel" value="전송 대상" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1060.0" y="345" width="140" height="105" />
         </mxCell>
-        <mxCell id="link_talk_attr" source="identity" target="talk_attr" edge="1" parent="1" style="endArrow=none;edgeStyle=orthogonalEdgeStyle;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="job-rel-l" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="receipt" target="job-rel">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="job-rel-r" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="job-rel" target="job">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="activation" value="SUBMISSION_NOTIFICATION_ACTIVATION" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="520" y="700" width="600" height="65" />
+        </mxCell>
+        <mxCell id="act-id" value="&lt;u&gt;id&lt;/u&gt; (CHECK = 1)" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="485" y="555" width="250" height="60" />
+        </mxCell>
+        <mxCell id="actid-e" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="activation" target="act-id">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="act-at" value="activated_at" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="905" y="555" width="250" height="60" />
+        </mxCell>
+        <mxCell id="actat-e" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="activation" target="act-at">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="7. 익명 별점 목표" id="anonymous-rating-target">
-    <mxGraphModel page="1" pageWidth="1200" pageHeight="800">
+  <diagram id="current-7" name="7. 지하철 그래프">
+    <mxGraphModel dx="1640" dy="1040" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1040" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="익명 별점 목표 — DB/JPA V11 미변경" style="text;html=1;fontSize=22;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="50" x="100" y="30" width="950" />
+        <mxCell id="title" value="지하철 원천 노드와 방향 간선 — V1" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="place" value="PLACE_IDENTITY" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="70" x="130" y="300" width="200" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="rel" value="평가 대상" style="rhombus;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="100" x="450" y="285" width="130" />
+        <mxCell id="note" value="좌우 STATION_NODES는 같은 물리 테이블을 출발/도착 역할로 반복 표시한 것이다. 별도 테이블을 만들지 않는다.&lt;br&gt;간선은 from_node_id·to_node_id NOT NULL FK로 노드를 연결한다. seconds는 초, edge_type은 RIDE/TRANSFER.&lt;br&gt;그래프는 (역,노선) 단위. 같은 역의 승강장은 환승 간선으로 묶으며 동명이역을 이름만으로 합치지 않는다.&lt;br&gt;논리 STATION·LINE은 물리 테이블이 아니다. active_from 컬럼도 없다. 기존 미개통 구간 관리는 ETL 간선 구성에 따른다.&lt;br&gt;부팅 시 APSP를 만들고 요청은 메모리 표를 조회한다. 노드 수·성능 실험값은 현재 DB 재조회 결과로 표시하지 않는다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="745" width="1560" height="255" />
         </mxCell>
-        <mxCell id="rating" value="PLACE_RATING" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="70" x="700" y="300" width="200" />
+        <mxCell id="from" value="STATION_NODES (출발 역할)" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="60" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="pid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="60" x="160" y="160" width="140" />
+        <mxCell id="from-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="25" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="rpid" value="&lt;u&gt;place_identity_id&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="60" x="540" y="140" width="190" />
+        <mxCell id="from-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="from" target="from-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="anon" value="&lt;u&gt;anonymous_identifier&lt;/u&gt;" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="60" x="800" y="140" width="220" />
+        <mxCell id="from-a1" value="station_name" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="205" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="score" value="score (정수 1~5)" style="ellipse;html=1;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="60" x="730" y="440" width="140" />
+        <mxCell id="from-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="from" target="from-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="one" value="1" style="text;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="30" x="360" y="290" width="40" />
+        <mxCell id="edge" value="STATION_EDGES" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="680" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="many" value="0..N" style="text;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="30" x="620" y="290" width="50" />
+        <mxCell id="edge-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="645" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="note" value="밑줄 두 속성의 조합이 복합키. 익명 식별값은 회원 FK가 아님.&lt;br&gt;재평가: 점수 수정 / 평균·평가 수: 조회 집계 / 별도 집계·이력 테이블 없음.&lt;br&gt;점수 INT·CHECK 1~5 / 평균 소수 첫째 자리 반올림 / 평가 없음: null·0.&lt;br&gt;Expo 난수 UUID 생성·기기 보관 / CHAR(36) / 초기화 시 새 평가 가능." style="text;html=1;whiteSpace=wrap;" vertex="1" parent="1">
-          <mxGeometry as="geometry" height="110" x="120" y="590" width="960" />
+        <mxCell id="edge-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="edge" target="edge-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e1" edge="1" parent="1" source="place" target="rel" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="edge-a1" value="seconds" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="825" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="e2" edge="1" parent="1" source="rel" target="rating" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="edge-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="edge" target="edge-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e3" edge="1" parent="1" source="place" target="pid" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="to" value="STATION_NODES (도착 역할)" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1300" y="360" width="280" height="75" />
         </mxCell>
-        <mxCell id="e4" edge="1" parent="1" source="rating" target="rpid" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="to-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1265" y="210" width="170" height="75" />
         </mxCell>
-        <mxCell id="e5" edge="1" parent="1" source="rating" target="anon" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="to-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="to" target="to-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e6" edge="1" parent="1" source="rating" target="score" style="endArrow=none;">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="to-a1" value="station_name" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1445" y="210" width="170" height="75" />
+        </mxCell>
+        <mxCell id="to-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="to" target="to-a1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="fromrel" value="출발 노드" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="440.0" y="345" width="140" height="105" />
+        </mxCell>
+        <mxCell id="fromrel-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="from" target="fromrel">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="fromrel-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="fromrel" target="edge">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="torel" value="도착 노드" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1060.0" y="345" width="140" height="105" />
+        </mxCell>
+        <mxCell id="torel-l" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="edge" target="torel">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="torel-r" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="torel" target="to">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram name="8. 제보 알림 (V20 적용)" id="notification-v20">
-    <mxGraphModel page="1" pageWidth="1800" pageHeight="1100">
+  <diagram id="current-8" name="8. 잔존 레거시">
+    <mxGraphModel dx="1640" dy="1390" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1640" pageHeight="1390" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" value="V20 · 제보 알림 — 논리 관계와 물리 키 대응" style="text;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="40" y="20" width="1600" height="60" as="geometry" />
+        <mxCell id="title" value="물리 DB에 남은 레거시 구조 — 삭제 미수행" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="25" width="1560" height="65" />
         </mxCell>
-        <mxCell id="submission" value="PLACE_SUBMISSION" style="rectangle;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="80" y="340" width="270" height="75" as="geometry" />
+        <mxCell id="legend" value="Chen 표기: 사각형=엔티티 · 마름모=관계 · 타원=속성 · 밑줄=PK · 관계선의 수=반대편 한 건에 연결되는 개수" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="105" width="1560" height="45" />
         </mxCell>
-        <mxCell id="receipt" value="SUBMISSION_NOTIFICATION_RECEIPT" style="rectangle;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="650" y="340" width="380" height="75" as="geometry" />
+        <mxCell id="note" value="V2 place·station_collection은 물리 DB에 남아 있으나 현재 검색 캐시로 사용하지 않는다. 1분 Caffeine 캐시는 프로세스 메모리다.&lt;br&gt;place.station_name FK → station_collection.station_name, CASCADE. (station_name,kakao_id) UNIQUE.&lt;br&gt;facility_report는 기존 시설 제보 원본. curated_place_id 필수FK와 reviewed_by_admin_id 선택FK를 보존한다.&lt;br&gt;새 공개 제보는 place_submission으로 접수한다. facility_report 이전/삭제 및 공통 placeId 직접 제보는 미완료다.&lt;br&gt;레거시 삭제·기존 카카오 컬럼 제거는 데이터/코드 사용 확인과 새 마이그레이션이 필요한 별도 작업이다." style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=16;spacing=8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="40" y="1095" width="1560" height="255" />
         </mxCell>
-        <mxCell id="job" value="SUBMISSION_NOTIFICATION_JOB" style="rectangle;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="1340" y="340" width="370" height="75" as="geometry" />
+        <mxCell id="collection" value="STATION_COLLECTION" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="220" y="330" width="280" height="75" />
         </mxCell>
-        <mxCell id="r1" value="완료 기록" style="rhombus;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="425" y="320" width="140" height="115" as="geometry" />
+        <mxCell id="collection-a0" value="&lt;u&gt;station_name&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="260" y="180" width="200" height="75" />
         </mxCell>
-        <mxCell id="e1" value="1" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="submission" target="r1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="collection-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="collection" target="collection-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e2" value="0..1" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="r1" target="receipt">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="place" value="PLACE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1130" y="330" width="280" height="75" />
         </mxCell>
-        <mxCell id="r2" value="포함" style="rhombus;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="1120" y="320" width="140" height="115" as="geometry" />
+        <mxCell id="place-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1095" y="180" width="170" height="75" />
         </mxCell>
-        <mxCell id="e3" value="1" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="job" target="r2">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="place-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="place" target="place-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e4" value="0..N" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="r2" target="receipt">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="place-a1" value="station_name (FK)" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1275" y="180" width="170" height="75" />
         </mxCell>
-        <mxCell id="sid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="140" y="185" width="130" height="60" as="geometry" />
+        <mxCell id="place-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="place" target="place-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e5" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="sid" target="submission">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cache" value="기존 수집" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="745.0" y="315" width="140" height="105" />
         </mxCell>
-        <mxCell id="rid" value="&lt;u&gt;submission_id&lt;/u&gt; (PK/FK)" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="640" y="175" width="245" height="65" as="geometry" />
+        <mxCell id="cache-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="collection" target="cache">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e6" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="rid" target="receipt">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cache-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="cache" target="place">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="rjob" value="job_id (FK)" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="920" y="175" width="170" height="65" as="geometry" />
+        <mxCell id="curated" value="CURATED_PLACE" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="220" y="820" width="280" height="75" />
         </mxCell>
-        <mxCell id="e7" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="rjob" target="receipt">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="curated-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="260" y="670" width="200" height="75" />
         </mxCell>
-        <mxCell id="jid" value="&lt;u&gt;id&lt;/u&gt;" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="1450" y="170" width="130" height="60" as="geometry" />
+        <mxCell id="curated-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="curated-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="e8" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="jid" target="job">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="report" value="FACILITY_REPORT" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;fillColor=#eaf2ff;strokeColor=#40628c;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1130" y="820" width="280" height="75" />
         </mxCell>
-        <mxCell id="jstate" value="status / attempt_count" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="1290" y="505" width="260" height="65" as="geometry" />
+        <mxCell id="report-a0" value="&lt;u&gt;id&lt;/u&gt;" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1095" y="670" width="170" height="75" />
         </mxCell>
-        <mxCell id="e9" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="job" target="jstate">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="report-ae0" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="report" target="report-a0">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="jlease" value="execution_token / lease_until" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="1290" y="610" width="350" height="65" as="geometry" />
+        <mxCell id="report-a1" value="reviewed_by_admin_id&lt;br&gt;선택 ADMIN FK" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=ellipse;fillColor=#ffffff;strokeColor=#607080;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1275" y="670" width="170" height="75" />
         </mxCell>
-        <mxCell id="e10" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="job" target="jlease">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="report-ae1" value="" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="report" target="report-a1">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="jpub" value="publish_not_before" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="1320" y="720" width="300" height="65" as="geometry" />
+        <mxCell id="reports" value="기존 시설 제보" style="html=1;whiteSpace=wrap;rounded=0;fontFamily=Malgun Gothic;strokeWidth=1.5;shape=rhombus;fillColor=#fff3da;strokeColor=#957237;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="745.0" y="805" width="140" height="105" />
         </mxCell>
-        <mxCell id="e11" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="job" target="jpub">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="reports-l" value="1" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="curated" target="reports">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="act" value="SUBMISSION_NOTIFICATION_ACTIVATION" style="rectangle;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="80" y="650" width="430" height="75" as="geometry" />
-        </mxCell>
-        <mxCell id="aid" value="&lt;u&gt;id&lt;/u&gt; (CHECK = 1)" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="75" y="515" width="230" height="65" as="geometry" />
-        </mxCell>
-        <mxCell id="e12" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="aid" target="act">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="at" value="activated_at" style="ellipse;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="330" y="515" width="200" height="65" as="geometry" />
-        </mxCell>
-        <mxCell id="e13" value="" style="endArrow=none;html=1;fontSize=15;" edge="1" parent="1" source="at" target="act">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="note" value="완료 기록은 제보 PK를 공유하는 확장 정보다. 독립 부분키 없음.&#10;activation은 FK 없는 singleton. 큐·Slack은 DB 엔티티가 아니다.&#10;window_end UNIQUE; window_start/end·next_attempt_at·lease_until·publish_not_before는 DATETIME(6)." style="text;html=1;whiteSpace=wrap;fontSize=16;fillColor=#eff6ff;strokeColor=#2563eb;" vertex="1" parent="1">
-          <mxGeometry x="50" y="870" width="1650" height="120" as="geometry" />
+        <mxCell id="reports-r" value="0..N" style="endArrow=none;startArrow=none;html=1;fontSize=16;fontFamily=Malgun Gothic;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="reports" target="report">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>

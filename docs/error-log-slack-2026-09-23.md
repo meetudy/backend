@@ -1,12 +1,18 @@
 # 앱 ERROR 로그 Slack 알림
 
+> **2026-09-23 AWS 활성화·테스트 수신 확인:** 사용자 제공 서버 출력에서 릴리스 `662cf2a01068161f3ce621f50ec0ed00c06cbb81-35805336056-1`, 실행 컨테이너의 `ERROR_ALERT_ENABLED=true` 및 Webhook 설정 존재, `/v3/api-docs` HTTP 200을 확인했다. 이후 사용자가 테스트 Slack 수신 성공을 보고했다. 아래 로컬 구현 당시 미배포·미수신 기록보다 이 절을 우선한다. 코드 기본값은 계속 false다.
+
+검증은 같은 컨테이너의 **별도 Java 프로세스**에서 배포 JAR의 `ErrorLogSlackConfig`와 `GlobalExceptionHandler`를 호출해 수행했다. `slack-test` 환경의 의도적인 예외가 `HTTP 500 | INTERNAL_ERROR` 로그 → 비동기 appender → Slack으로 전달됐다. 실행 중인 API JVM의 실제 HTTP 장애를 유발하거나 그 경로 전체를 검증한 것은 아니다.
+
+첫 테스트 명령은 컨테이너의 `JAVA_TOOL_OPTIONS`에 있는 `-Xms128m`과 테스트 명령의 `-Xmx64m`이 충돌해 테스트 JVM 시작이 실패했다. 안내 명령의 누락이며 사용자 오답이나 서비스 장애가 아니다. `exec -T app env -u JAVA_TOOL_OPTIONS sh -s`로 테스트 프로세스에서만 상속 설정을 제외하고 명시적인 작은 힙으로 실행한 뒤 수신에 성공했다. 실행 중인 서버 앱의 메모리 설정은 변경하지 않았다.
+
 ## 범위와 실행
 
 사용자 선택: 기존 앱의 별도 스레드에서 API뿐 아니라 스케줄러·RabbitMQ 등 앱 전체의 ERROR 로그를 전송한다. DB·RabbitMQ·제보 알림 플래그에 의존하지 않는다. 별도 서버·스키마·라이브러리 추가 없음.
 
 - 기본 OFF: `ERROR_ALERT_ENABLED=false`. 배포 후 앱 환경변수에서 `true`로 설정하고 재시작해야 활성화된다.
 - 기존 비밀 설정 `SLACK_WEBHOOK_URL`을 사용하므로 제보 알림과 같은 채널로 전송한다. URL은 Git·채팅·로그에 적지 않는다.
-- 이번 작업은 로컬 코드·테스트에 한정한다. AWS 배포·실제 환경변수 변경·실제 Slack 수신 확인은 하지 않았다.
+- AWS 활성화·별도 시험 프로세스의 실제 Slack 수신까지 확인했다. 실행 중 API JVM의 HTTP 장애 전체 경로 검증은 남아 있다.
 
 ## 동작 계약
 
@@ -45,4 +51,4 @@ Slack 발췌본에서 설정된 DB/RabbitMQ/Kakao 비밀값, 비밀 관련 이�
 
 2026-09-23 `test --tests 'com.example.demo.notification.*'` 실행: 66개 통과, 실패/오류/건너뜀 0개. 신규 appender 11개와 설정/로컬 HTTP 테스트 5개 포함. 실제 DB·RabbitMQ가 필요한 external 테스트는 이번 실행 대상이 아니다.
 
-동시 100건의 중복 억제, 5분 만료 후 재전송, 원인별 구분, 메시지/스택 포함, 비밀값 제거, 대기열 포화 시 호출자 보호, 전송 실패 격리, 재귀 제외, 종료 인터럽트, 5xx/4xx 로그 수준, plain_text JSON, HTTP 429 무재시도, 기본 OFF, 활성화/연결 해제를 검증했다. 실제 Slack·AWS에서의 확인은 미수행이다.
+동시 100건의 중복 억제, 5분 만료 후 재전송, 원인별 구분, 메시지/스택 포함, 비밀값 제거, 대기열 포화 시 호출자 보호, 전송 실패 격리, 재귀 제외, 종료 인터럽트, 5xx/4xx 로그 수준, plain_text JSON, HTTP 429 무재시도, 기본 OFF, 활성화/연결 해제를 검증했다. 이 자동 테스트 실행은 실제 Slack·AWS를 사용하지 않았다. 후속 AWS 확인 범위는 문서 상단과 같다.

@@ -18,6 +18,8 @@ repositories {
 }
 
 dependencies {
+	// 같은 역 검색의 동시 로딩·1분 만료·메모리 상한을 검증된 캐시에 맡긴다. 버전은 Boot BOM을 따른다.
+	implementation 'com.github.ben-manes.caffeine:caffeine'
 	// 알림 전송 계층에서 사용한다. 자동설정 대신 기능 플래그로 연결 빈을 명시 등록한다.
 	implementation 'org.springframework.amqp:spring-rabbit'
 	// 관리자 세션 인증·비밀번호 해시·CSRF 처리를 표준 필터에 맡긴다.

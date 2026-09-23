@@ -1,3 +1,98 @@
+# API 명세 — 2026-09-23 현행
+
+현재 컨트롤러·서비스·보안 필터 기준이다. AWS 실행 확인 범위는 [현재 상태](current-system-status.md)를 따른다. 아래 접힌 과거 명세의 예약 경로는 구현된 API로 간주하지 않는다.
+
+Base URL: 로컬 `http://localhost:8080`, AWS `https://api.djustamp.com`. Swagger `/swagger-ui.html`, OpenAPI `/v3/api-docs`. 로그인/로그아웃은 보안 필터가 처리하므로 컨트롤러 기반 Swagger에 없을 수 있다.
+
+## 공통 규약
+
+JSON 성공은 `{"success":true,"data":...}`, 실패는 `{"success":false,"error":{"code":"...","message":"..."}}`다. 참가자 삭제 성공은 본문 없는 204, 사진은 image/jpeg 바이트다. `/`, `/ping`과 Nginx가 직접 반환하는 오류는 업무 JSON 계약과 다르다. 특히 Nginx 429를 JSON으로 가정하지 않는다.
+
+## 구현된 공개 API
+
+| 메서드·경로 | 요청과 주요 계약 |
+|---|---|
+| GET /api/subway/stations | q 선택, 기본 빈 문자열. 대표 역 이름 검색 |
+| GET /api/subway/distance | from, to 필수. 두 역 이동시간·환승 정보 |
+| GET /api/midpoints | stations 필수, limit=3, minGapSeconds=480. 직접 출발역을 전달하는 확인용 계산 |
+| POST /api/rooms | title(1~100자), expectedParticipantCount(3~8), scheduledAt(선택 오프셋 시각). 201, 생성 때만 hostToken 반환 |
+| GET /api/rooms/{code} | 모임·참가자 조회, hostToken 미반환 |
+| POST /api/rooms/with-participants | title, scheduledAt 선택, participants 3~8개({nickname,station}). 예상 인원은 배열 길이, 전체 원자적 저장, 201 |
+| POST /api/rooms/{code}/participants | nickname, station. 201. 실제 최대 8명, 닉네임·역 중복 허용 |
+| DELETE /api/rooms/{code}/participants/{id} | 본문 없음. 모임 소속 검사, 204. 요청자 본인 소유 검사 없음 |
+| GET /api/rooms/{code}/midpoints | limit=5, minGapSeconds=480. 실제 참가자 3~8명, participantId/nickname/station으로 결과 연결 |
+| GET /api/stations/{stationName}/places | 역 중심 800m 전체 병합 목록, 자동 반경 확대 없음 |
+| GET /api/places/detail | placeId 또는 kakaoPlaceId 정확히 하나. 외부 전용 대상에는 stationName도 필요 |
+| GET /api/places/walking-route | stationName 필수, placeId 또는 kakaoPlaceId 정확히 하나. 서버 확보 좌표로 도보 조회 |
+| PUT /api/places/rating | X-Anonymous-Id 필수. 식별자 하나, 정수 score 1~5. 외부 전용 대상 stationName 필수. 저장/수정 200 |
+| GET /api/places/rating/me | X-Anonymous-Id 및 식별자 하나. stationName 불필요, myRating 또는 null |
+| GET /api/place-submissions/search | query 1~100자, page=1(1~3), 페이지당 최대15개. query/page/hasNext/places 반환 |
+| POST /api/place-submissions | JSON 또는 multipart submission(JSON)+photos. 카카오 ID/링크·시설 최소 하나, 201 |
+| GET /api/places/{placeId}/content | 공통 ID의 자체 ACTIVE 장소 설명·photoIds |
+| GET /api/place-photos/{id} | APPROVED 제보·ACTIVE 장소의 사진만 JPEG로 공개 |
+
+모임 상세 계약은 [모임](room-participant-design-2026-09-13.md)·[참가자 식별](participant-identity-2026-09-15.md), 장소 응답은 [상세](place-api-contract-2026-09-12.md)·[도보](walking-api-2026-09-23.md)·[별점](rating-api-contract-2026-09-12.md)을 따른다. 링크 보관기간은 미합의이며 만료 차단·정리는 기본 OFF다. 일괄 생성 재전송은 새 모임을 만들 수 있다.
+
+## 장소 식별과 캐시
+
+목록 data는 station/radiusMeters/places이며 후보는 source/sourceId/kakaoPlaceId/name/placeType/latitude/longitude/roadAddress/placeUrl/straightLineDistanceMeters/facilityStatus 및 다섯 시설값·suitability/wifiHint를 제공한다. 목록 후보에 공통 placeId를 추가했다. 자체 장소는 연결된 place_identity.id, 외부 후보는 이미 발급된 공통 ID를 반환하며 미발급이면 null이다. 기존 sourceId는 유지한다. 조회로 새 ID를 발급하지 않는다. 이 변경은 로컬 구현·테스트 완료이며 AWS 배포·프론트 연동은 아직이다.
+
+**CURATED sourceId는 curated_place.id이고 상세·별점 placeId는 place_identity.id다.** 동일 숫자로 가정하지 않는다. 카카오 연결 후보는 kakaoPlaceId로 상세를 조회할 수 있다. 카카오 연결 없는 자체 후보도 목록의 placeId로 상세를 조회한다. KAKAO_LIVE sourceId는 카카오 ID 문자열이다.
+
+공통 ID 없는 외부 장소를 조회만 하면 ID를 발급하지 않는다. 외부 대상은 stationName의 동일 800m·최대 3페이지 범위에서 ID를 확인한다. 로컬 최신 코드는 검색 완료 후 1분간 최대 256개 영역을 공유한다. 자체 DB 정보와 도보 응답은 이 캐시 대상이 아니다. [캐시 및 미배포 범위](kakao-nearby-cache-2026-09-23.md).
+
+## 2026-09-23 장소 필터 범위 확정
+
+- 프론트가 응답 전체에 콘센트 있음(powerLevel=FEW/MANY), Wi-Fi 있음(wifiStatus=AVAILABLE), 예약 가능(reservationStatus=AVAILABLE), 좌석 많음(seatLevel=MANY), 넓은 공간(sizeLevel=LARGE)을 AND로 적용한다.
+- UNKNOWN은 선택 조건에서 제외하고 없음으로 바꾸지 않는다. 빈 결과는 필터 해제를 안내하며 자동 완화하지 않는다.
+- placeType은 현재 CAFE. 유형·대화 가능·별도 방 확장은 요청 시 재검토한다. 예약·좌석·공간 정보는 실시간 빈자리·단체 착석을 보장하지 않는다. 프론트 구현 완료는 미확인이다.
+
+## 제보·사진
+
+요청은 kakaoPlaceId, 같은 ID의 kakaoPlaceUrl, powerLevel/seatLevel/wifiStatus/reservationStatus/sizeLevel 중 최소 하나, 선택 comparison 및 description이다. 모름은 생략/null이며 요청 시설 enum에 UNKNOWN을 보내지 않는다. 카카오 ID가 이미 등록돼 있어도 수정 제보를 받는다. 공통 placeId 직접 접수는 미구현이다.
+
+```json
+{"kakaoPlaceId":"123","kakaoPlaceUrl":"https://place.map.kakao.com/123","wifiStatus":"AVAILABLE","description":"직접 확인한 설명"}
+```
+
+사진은 JPEG 0~5장, 긴 변 2048px 이하, 장당 5,000,000바이트·합계 25,000,000바이트다. 프론트 축소/변환 후 서버가 재검증한다. multipart 요청 전체 상한은 26,000,000바이트, Nginx 본문 상한은 30m다. submission 파트는 application/json, photos는 반복 파일 파트다. 설명은 공백 제거 후 최대 2000 코드포인트이며 미입력은 기존 설명 유지다.
+
+제보·사진·비교 대기 행은 같은 접수 트랜잭션으로 저장한다. **접수 커밋 후 공공데이터 비교 실패는 접수를 취소하지 않는다.** 사진은 DB MEDIUMBLOB에 보관하고 승인 전 공개하지 않는다. [사진·승인 상세](admin-approval-photo-2026-09-15.md).
+
+## 관리자 인증·인가
+
+| 메서드·경로 | 계약 |
+|---|---|
+| GET /api/admin/auth/csrf | 로그인 전 CSRF 토큰 확보. 세션 쿠키 유지 |
+| POST /api/admin/auth/login | form-urlencoded loginId/password, CSRF 필요. 성공 200 |
+| GET /api/admin/auth/me | 인증 관리자 정보·현재 role |
+| POST /api/admin/auth/logout | 세션·CSRF, 세션 폐기 |
+| GET /api/admin/place-submissions | status=PENDING, ALL/APPROVED/REJECTED 가능. page=0, size=20(최대100), 최신순 |
+| GET /api/admin/place-submissions/{id} | 원본 시설/설명·근거·비교·currentPlace·반려사유 |
+| POST /api/admin/place-submissions/{id}/approve | 세션·CSRF. 본문 생략 또는 name/roadAddress/latitude/longitude/sourceReference 다섯 값의 보완 본문 |
+| POST /api/admin/place-submissions/{id}/reject | 세션·CSRF, reason. PENDING만 처리 |
+| GET /api/admin/place-submissions/{id}/photos | 표시순 사진 ID 배열 |
+| GET /api/admin/submission-photos/{id} | 관리자에게 JPEG 바이트 |
+
+REVIEWER/OPERATOR/SUPER_ADMIN 모두 제보 조회·승인·반려 가능하다. 보호 요청마다 DB의 현재 활성 상태·역할을 확인하고 미등록 경로/메서드는 차단한다. 로그인·로그아웃·관리자 쓰기에 CSRF가 필요하다. 일반 공개 API는 관리자 세션으로 권한을 얻지 않는다. [권한·검증 범위](admin-security-review-2026-09-10.md).
+
+승인 응답은 data={id,status:APPROVED}. 시설·설명·사진은 제보 단위로 처리하며 기본정보만 선택 보완한다. 기존 공개값은 반려로 변경하지 않는다. currentPlace는 승인 당시 스냅샷이 아닌 현재 자체 장소 정보다.
+
+## 오류·요청량 제한
+
+입력/상태별 전체 오류 정의는 소스 ErrorCode와 각 기능 계약을 따른다. 대표적으로 400 INVALID_PARAMETER/INVALID_PLACE_SUBMISSION, 401 ADMIN_UNAUTHORIZED, 403 ADMIN_FORBIDDEN, 404 ROOM_NOT_FOUND/STATION_NOT_FOUND/PLACE_NOT_AVAILABLE/PLACE_NOT_IN_SEARCH_RESULTS, 409 ROOM_FULL/ROOM_NOT_OPEN, 410 ROOM_EXPIRED, 429 ADMIN_LOGIN_LOCKED, 502 PLACE_PROVIDER_UNAVAILABLE/WALKING_ROUTE_UNAVAILABLE을 사용한다.
+
+Nginx는 로그인 POST에 IP별 10r/m(burst5) 및 전체 1r/s(burst5), 제보 POST에 IP별 2r/m(burst1) 및 전체 10r/m(burst4)를 적용했다. 초과 429, 대상 외 요청은 빈 키로 제외한다. 계정별 5회 실패/15분 잠금은 별도 Spring 기능이다. [서버 검증 기록](security-rate-limits-2026-09-23.md).
+
+## 구현하지 않은 경로와 범위
+
+주소/GPS 보조 locations API, 참가자 수정, 모임 확정·재확정/일정 변경, 별점 삭제, 시설 제보 전용 facility-reports, 관리자 accounts/operations, 찜·서버 공유 API는 구현된 API가 아니다. 일부 관리자 경로의 역할 예약은 컨트롤러 구현을 뜻하지 않는다. 정기 알림·ERROR 알림은 내부 작업이며 공개 실행 API가 없다.
+
+<details>
+<summary>이전 설계·구현·검증 기록 (당시 상태, 현재 계약 아님)</summary>
+
+아래 원문은 변경 경위를 보존한 이력이다. 미구현·다음 작업·현재라는 표현과 테스트 수치는 각각 기록 당시 기준이며 위 현행 계약보다 우선하지 않는다.
+
 > **2026-09-21 AWS 테스트 서버 확인:** 사용자 제공 터미널 결과와 수신 확인에 따라 V19·V20 적용, 알림 테이블 쓰기 권한, RabbitMQ 정상 기동, 실제 Slack Webhook 수신, 알림 플래그 4개 true 및 정상 큐 소비자 1개를 확인했다. 코드의 기본값 false와 서버 설정 true는 구분한다. 최초 활성화 시각은 DB에 보존하는 정책이다. 첫 정기 20시 작업의 생성→소비→완료 기록까지의 전체 검증은 아직 남아 있다. 아래 날짜별 미적용·OFF 기록은 당시 이력이다.
 
 > **2026-09-15 최신 구현:** 관리자 승인·DB 사진 저장·선택 설명을 구현했다. 계약·검증·남은 범위는 [승인·사진 구현 기록](admin-approval-photo-2026-09-15.md)를 우선한다. 외부 저장소는 사용하지 않는다.
@@ -7,6 +102,18 @@
 > **2026-09-12 V13 적용:** 공통 장소 식별 테이블·JPA 조회 전환을 원본 DB에 적용하고 실제 검색/추천을 확인했다. 기존 API의 sourceId/curatedPlaceId 의미와 기존 카카오 ID 컬럼은 유지한다. 별점·사진 등 나머지 목표 구조는 아직 미구현이다. [검증 기록](place-identity-jpa-verification-2026-09-12.md).
 
 # API 명세
+
+### 2026-09-23 장소 필터 범위 확정
+
+- 현재 MVP는 기존 시설값 다섯 항목으로 필터링한다: 콘센트 있음(`powerLevel=FEW/MANY`), Wi-Fi 있음(`wifiStatus=AVAILABLE`), 예약 가능(`reservationStatus=AVAILABLE`), 좌석 많음(`seatLevel=MANY`), 넓은 공간(`sizeLevel=LARGE`).
+- 프론트가 장소 추천 응답 전체에 선택한 조건을 AND로 적용한다. `UNKNOWN`은 선택한 조건에서 제외하되 없음으로 변환하지 않는다. 결과가 없으면 필터 해제를 안내하고 조건을 자동 완화하지 않는다.
+- 장소 유형은 현재 `CAFE`를 유지한다. 스터디카페·도서관 등 유형 확장, 대화 가능·별도 방 조건은 요청이 들어오면 재검토한다. 아래 과거 유형·대화 가능 목표 계약보다 이 합의를 우선한다.
+- 예약 가능·좌석 많음·넓은 공간은 별도 방, 실시간 빈자리, 단체 착석을 보장하지 않는다.
+- 기존 DB·응답 필드를 활용하는 합의이며 이번 결정으로 DB/API를 변경하지 않았다. 프론트 필터 구현·연동 완료를 뜻하지 않는다.
+
+> **2026-09-23 AWS 별점 검증:** 사용자 터미널 응답 기준 최초 저장→동일 UUID 점수 수정→내 점수 조회 모두 HTTP 200. 공통 placeId=40, 4→5점 변경 후 평가 수 1 유지. [검증 기록](rating-api-contract-2026-09-12.md). 프론트 연동은 후속이다.
+
+> **2026-09-23 AWS 실검증 완료 범위:** 사용자 터미널 기준 공개 HTTPS 상세·도보 모두 HTTP 200/success=true(178초·189m·2단계). V21 success=1 확인. 별점 실제 쓰기와 프론트 연동은 후속이며 [현재 도보 명세](walking-api-2026-09-23.md)를 따른다.
 
 > **2026-09-23 도보 실호출 검증:** 실제 카카오 검색·재검색·도보 호출과 MockMvc 응답 연결을 확인했다(108초·117m·안내 2단계). DB는 대역이며 실행 서버 HTTP·실제 DB 종단 검증과 배포는 아직이다.
 
@@ -382,6 +489,13 @@ GET  /api/rooms/{code}                모임·참가자 조회
 
 ### ✅ `GET /api/rooms/{code}/midpoints`
 
+### 2026-09-23 후보역 지도 핀 좌표 — 추가 예정
+- 모임 추천은 기본 후보 5개이며 limit은 1~20이다. 조건에 따라 부족하면 반환된 후보만 표시한다.
+- 각 `data.candidates` 항목에 숫자형 `latitude`(위도), `longitude`(경도)를 추가할 예정이다. 현재 응답에는 두 필드가 없으므로 백엔드 구현·배포 전에는 사용할 수 없다.
+- 좌표는 기존 StationSearchCenter의 논리적 역별 노드 평균 중심점을 재사용한다. 특정 출입구 위치가 아니며 장소 좌표와 구분한다. 새 DB 컬럼·별도 좌표 조회 API는 필요 없다.
+- 프론트는 각 후보의 station·rank·좌표로 지도 핀을 표시한다. 재정렬해도 원래 rank와 좌표의 연결을 유지한다.
+
+
 방에 저장된 참가자로 중간지점을 계산한다. 모임 전용 응답으로 참가자 ID·닉네임·출발역을 제공한다. 확인용 GET /api/midpoints의 응답은 유지한다.
 
 | 파라미터 | 필수 | 기본 |
@@ -491,13 +605,15 @@ GET  /api/rooms/{code}                모임·참가자 조회
 ```text
 curated_place_station으로 자체 장소 조회
         +
-Kakao 역 중심 거리순 최대 3페이지(45개) 실시간 호출
+Kakao 역 중심 거리순 최대 3페이지(45개) 검색 — 같은 조건은 완료 후 1분 메모리 캐시 공유
         ↓
 부적합 카테고리 분류 → Kakao 장소 ID 중복 제거 → 정렬
 ```
 
 Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. 자체 후보와 Kakao 최대 45곳을 병합한 전체 목록을
 반환한다. 제외·중복 제거로 줄 수 있고 자체 후보 때문에 45곳을 넘을 수 있다. 자동 반경 확대는 없다.
+
+2026-09-23: 목록·외부 장소 상세·도보의 장소 확인·별점 저장은 좌표와 반경이 같은 검색 결과를 완료 후 1분간 공유한다(최대 256개 영역). 자체 정보·승인 상태·별점은 계속 DB에서 읽는다. 키워드 검색과 도보 경로 자체는 캐시하지 않는다. 로컬 구현·검증 완료, AWS 캐시 배포는 미수행. [캐시 계약](kakao-nearby-cache-2026-09-23.md) 참조.
 
 ```jsonc
 {
@@ -547,17 +663,35 @@ Kakao 응답은 메모리에서만 병합하고 영속 저장하지 않는다. �
 - `wifiHint`는 브랜드 기반 가능성으로 지점별 확인 시설이나 정렬 보너스로 쓰지 않는다.
 - 빈 결과는 200과 빈 배열. 없는 역은 404. 외부 HTTP/연결 실패·잘못된 좌표는 502이며 부분 성공을 반환하지 않는다.
 
-#### 2026-09-11 장소 목록 화면 — 프론트·백엔드 처리 계약
+#### 2026-09-23 장소 목록 화면 — 프론트 필터 연결 계약
+
+### 2026-09-23 선택한 스터디 장소 지도 핀 — 기존 응답 사용
+- 사용자가 화면에서 최종 선택한 장소는 장소 목록의 `data.places` 각 항목에 있는 `latitude`·`longitude`, 또는 장소 상세의 `data.latitude`·`data.longitude`로 핀을 표시할 수 있다. 두 필드는 숫자형이며 이미 구현돼 있다.
+- 후보역 중심점 대신 선택한 장소 자체 좌표를 사용한다. 위도와 경도를 바꾸지 않고 지도 SDK가 요구하는 형식에 맞춰 전달한다.
+- 상세에서 좌표가 null이거나 응답에 없으면 핀을 표시하지 않고 위치 정보 없음으로 안내한다. 0,0 또는 역 좌표로 대체하지 않는다.
+- 여기서 최종 선택은 프론트 화면 상태다. 서버 확정·재확정 API, 확정 결과 저장이나 공유 전용 API를 추가하지 않는다.
+
 
 - **백엔드:** 선택한 역의 직선거리 800m 이내 후보를 기존 병합·제외·정렬 규칙에 따라 한 번에 반환한다. 여기서 전체는 API가 반환한 후보 전체이며, 주변 모든 업소의 완전한 수집을 뜻하지 않는다.
 - **최초 표시:** 프론트는 시설 필터를 선택하지 않은 상태로 반환된 전체 목록을 표시한다. 시설 미확인 장소도 포함한다.
-- **프론트 필터:** 콘센트·넓은 좌석·대화 가능 등의 필터는 받은 목록에서 처리한다. 필터 변경만으로 API를 다시 호출하지 않으며, 현재 API에 시설 필터 요청 파라미터를 추가하지 않는다.
+- **프론트 필터:** 아래 다섯 필터를 응답의 `data.places` 목록에 적용한다. 필터 변경만으로 API를 다시 호출하지 않으며, 현재 API에 시설 필터 요청 파라미터를 추가하지 않는다.
 - **복수 선택:** 선택한 조건을 모두 만족하는 장소만 표시한다(AND). 필터 후에도 서버가 반환한 상대 순서를 유지한다.
 - **전체 버튼:** 선택한 필터를 모두 해제하고 원래 응답 목록을 다시 표시한다.
 - **미확인:** 선택한 조건의 값이 UNKNOWN이면 해당 필터 결과에서는 제외한다. 전체 목록에서는 미확인으로 표시하며, 없음/불가로 단정하지 않는다. wifiHint 같은 추정 정보도 확인값을 대체하지 않는다.
 - **빈 결과:** 조건에 맞는 장소가 없음을 안내하고 필터 해제 동작을 제공한다. 자동 반경 확대나 조건 완화는 하지 않는다.
-- **필터별 매핑:** 콘센트는 powerLevel=FEW 또는 MANY를 사용한다. 넓은 좌석은 seatLevel(좌석 수)과 sizeLevel(공간 규모) 중 의미·임계값을 후속 확정해야 하며 임의로 동일시하지 않는다.
-- **구현 차이:** 대화 가능은 목표 응답 conversationStatus로 설계했으며 데이터 모델·응답 구현은 아직이다. 다른 시설에서 추정하지 않는다. 이 절은 연동 계약이며 프론트 구현 완료를 뜻하지 않는다.
+- **확장 범위:** 현재 장소 유형은 CAFE다. 대화 가능·별도 방·장소 유형 필터는 제공하지 않으며 요청이 들어오면 추가를 검토한다. 이 절은 연동 계약이며 프론트 구현 완료를 뜻하지 않는다.
+
+| 화면 필터 | 응답 필드 | 포함 조건 |
+|---|---|---|
+| 콘센트 있음 | `powerLevel` | `FEW` 또는 `MANY` |
+| Wi-Fi 있음 | `wifiStatus` | `AVAILABLE` |
+| 예약 가능 | `reservationStatus` | `AVAILABLE` |
+| 좌석 많음 | `seatLevel` | `MANY` |
+| 넓은 공간 | `sizeLevel` | `LARGE` |
+
+좌석 많음과 넓은 공간은 별도 필터다. 좌석·공간·예약 여부로 별도 방, 실시간 빈자리 또는 일행의 단체 착석 가능 여부를 추정하지 않는다. `facilityStatus=VERIFIED`를 공통 필수 조건으로 걸지 않는다. 일부 시설만 확인된 `PARTIAL` 장소도 선택된 조건을 만족하면 포함한다. `wifiHint`는 필터에 사용하지 않는다.
+
+**연결 예시:** ‘콘센트 있음’과 ‘Wi-Fi 있음’을 선택하면 `(powerLevel === 'FEW' || powerLevel === 'MANY') && wifiStatus === 'AVAILABLE'`인 장소만 표시한다. 예약·좌석·공간 값은 선택하지 않았으므로 검사하지 않는다. 시설값이 모두 `UNKNOWN`인 `KAKAO_LIVE` 후보는 필터를 하나라도 선택하면 제외되고, 전체 해제하면 다시 표시된다. 원본 응답 목록을 보존하고 선택 조건으로 표시 목록을 다시 계산한다.
 
 #### 2026-09-11 장소 상세 화면 — 지도 연동 계약 (구현 예정)
 
@@ -925,3 +1059,5 @@ MySQL+스케줄러만으로도 현재의 하루 한 번 알림은 구현할 수 
 # 2026-09-22 장소 상세 조회 추가
 
 `GET /api/places/detail`: `placeId` 또는 `kakaoPlaceId` 중 정확히 하나를 전달한다. 외부 전용 장소는 `stationName`도 필요하다. 로그인·익명 UUID 없이 `ApiResponse<PlaceDetailResponse>`로 승인 기본정보·사진 `{id,url}`·설명·시설·평균 별점과 평가 수를 반환한다. 공통 ID 없는 외부 장소는 `placeId=null`이며 조회로 ID를 생성하지 않는다. 잘못된 선택자는 400, 없는/비공개/재검색 미발견 장소는 404, 외부 제공처 실패는 502다. 도보 경로는 포함하지 않는다. 상세 계약은 `docs/place-api-contract-2026-09-12.md` 참조.
+
+</details>

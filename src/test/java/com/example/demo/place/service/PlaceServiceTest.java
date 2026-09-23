@@ -21,7 +21,8 @@ class PlaceServiceTest {
     private final CuratedPlaceStationService curated = mock(CuratedPlaceStationService.class);
     private final KakaoPlaceCollector collector = mock(KakaoPlaceCollector.class);
     private final StationSearchCenter centers = mock(StationSearchCenter.class);
-    private final PlaceService service = new PlaceService(curated, collector, centers);
+    private final com.example.demo.place.repository.RatingPlaceRepository identities = mock(com.example.demo.place.repository.RatingPlaceRepository.class);
+    private final PlaceService service = new PlaceService(curated, collector, centers, identities);
 
     @Test void spaceBeatsFacilitiesAndDistance() {
         var spacious = candidate("space", SeatLevel.MANY, PowerLevel.UNKNOWN, AvailabilityStatus.UNKNOWN, 799);
@@ -42,6 +43,7 @@ class PlaceServiceTest {
         CuratedPlace place = CuratedPlace.createReviewRequired("카페", null,
                 BasicSourceType.DIRECT, null, java.time.LocalDateTime.now());
         org.springframework.test.util.ReflectionTestUtils.setField(place, "id", 42L);
+        org.springframework.test.util.ReflectionTestUtils.setField(place.getPlaceIdentity(), "id", 107L);
         org.springframework.test.util.ReflectionTestUtils.setField(place.getPlaceIdentity(), "kakaoPlaceId", "same");
         place.updateFacilities(PowerLevel.MANY, SeatLevel.UNKNOWN, AvailabilityStatus.UNKNOWN,
                 AvailabilityStatus.UNKNOWN, SizeLevel.UNKNOWN);
@@ -49,6 +51,8 @@ class PlaceServiceTest {
                 List.of(live("same","카페","0"),live("other","카페","0"),live("other","카페","0")),center);
         assertThat(result).hasSize(2);
         assertThat(result.getFirst().source()).isEqualTo(Source.CURATED);
+        assertThat(result.getFirst().sourceId()).isEqualTo("42");
+        assertThat(result.getFirst().placeId()).isEqualTo(107L);
         assertThat(result.getFirst().powerLevel()).isEqualTo(PowerLevel.MANY);
         assertThat(result.getFirst().facilityStatus()).isEqualTo(FacilityStatus.PARTIAL);
         assertThat(result.getLast().source()).isEqualTo(Source.KAKAO_LIVE);
@@ -85,10 +89,37 @@ class PlaceServiceTest {
         verifyNoInteractions(collector);
     }
 
+    @Test void listJsonExposesCommonIdForCuratedPlaceWithoutKakaoId() throws Exception {
+        var place = CuratedPlace.createReviewRequired("자체 카페", null,
+                BasicSourceType.DIRECT, null, java.time.LocalDateTime.now());
+        org.springframework.test.util.ReflectionTestUtils.setField(place, "id", 7L);
+        org.springframework.test.util.ReflectionTestUtils.setField(place.getPlaceIdentity(), "id", 12L);
+        when(curated.findNearby("역")).thenReturn(List.of(CuratedPlaceStation.link(place,"역",100)));
+        when(centers.get("역")).thenReturn(center);
+        when(collector.collectByDistance(any())).thenReturn(List.of());
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
+                new com.example.demo.place.controller.PlaceController(service)).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/stations/역/places"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.places[0].sourceId").value("7"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.places[0].placeId").value(12));
+    }
+
+    @Test void externalCandidatesReuseExistingIdentityAndLeaveUnissuedIdentityNull() {
+        when(identities.findIdentityIdsByKakaoIds(List.of("101", "202")))
+                .thenReturn(java.util.Map.of("101", 500L));
+        var result = service.merge(List.of(), List.of(live("101", "등록", "0"),
+                live("202", "미발급", "0"), live("101", "등록", "0")), center);
+        assertThat(result).extracting(Candidate::sourceId).containsExactly("101", "202");
+        assertThat(result).extracting(Candidate::placeId).containsExactly(500L, null);
+        verify(identities).findIdentityIdsByKakaoIds(List.of("101", "202"));
+        verifyNoMoreInteractions(identities); // 조회로 ID를 만들거나 후보마다 개별 조회하지 않는다.
+    }
+
     private Candidate candidate(String id, SeatLevel seats, PowerLevel power, AvailabilityStatus reservation, int distance) {
         return new Candidate(Source.CURATED,id,null,id,PlaceType.CAFE,BigDecimal.ZERO,BigDecimal.ZERO,
                 null,null,distance,FacilityStatus.PARTIAL,power,seats,AvailabilityStatus.UNKNOWN,reservation,
-                SizeLevel.UNKNOWN,Suitability.NORMAL,WifiHint.UNKNOWN);
+                SizeLevel.UNKNOWN,Suitability.NORMAL,WifiHint.UNKNOWN,null);
     }
     private KakaoPlace live(String id, String name, String latitude) {
         return new KakaoPlace(id,name,"카페","CE7","카페",null,"주소","", "0",latitude,"url","0");
