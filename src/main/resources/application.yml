@@ -68,6 +68,9 @@ kakao:
 # 공통 기본값은 빈 목록이라 cross-origin 요청을 허용하지 않는다.
 # 운영에서는 배포된 프론트 주소만 CORS_ALLOWED_ORIGIN_PATTERNS 로 명시한다.
 app:
+  error-alert:
+    # 제보 알림·DB·RabbitMQ와 독립. 명시적으로 켠 경우에만 ERROR 로그를 Slack으로 전송한다.
+    enabled: ${ERROR_ALERT_ENABLED:false}
   notification:
     # DB·큐·전송기는 준비됨. 운영 큐 전환과 실제 전송 확인 후 활성화한다.
     messaging-enabled: ${NOTIFICATION_MESSAGING_ENABLED:false}

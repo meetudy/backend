@@ -38,11 +38,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    /** 우리가 의도적으로 던진 것. 예상된 상황이므로 스택트레이스는 남기지 않는다. */
+    /** 예상된 4xx는 WARN, 운영자가 확인해야 하는 5xx는 원인 추적과 오류 알림을 위해 ERROR로 남긴다. */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
         ErrorCode code = e.getErrorCode();
-        log.warn("BusinessException: {} - {}", code.name(), e.getMessage());
+        if (code.getStatus().is5xxServerError()) {
+            log.error("HTTP {} | {} | {}", code.getStatus().value(), code.name(), e.getMessage(), e);
+        } else {
+            log.warn("BusinessException: {} - {}", code.name(), e.getMessage());
+        }
         return ResponseEntity.status(code.getStatus())
                 .body(ApiResponse.fail(code, e.getMessage()));
     }
@@ -74,8 +78,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception e) {
-        log.error("예상하지 못한 예외", e);
         ErrorCode code = ErrorCode.INTERNAL_ERROR;
+        log.error("HTTP {} | {} | 예상하지 못한 예외", code.getStatus().value(), code.name(), e);
         return ResponseEntity.status(code.getStatus())
                 .body(ApiResponse.fail(code, code.getDefaultMessage()));
     }
@@ -94,7 +98,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 : ErrorCode.INVALID_PARAMETER;
 
         if (statusCode.is5xxServerError()) {
-            log.error("MVC 예외 (5xx): {}", ex.getMessage(), ex);
+            log.error("HTTP {} | {} | MVC 예외: {}", statusCode.value(), code.name(), ex.getMessage(), ex);
         } else {
             log.warn("MVC 예외 ({}): {}", statusCode.value(), ex.getMessage());
         }
