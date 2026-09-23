@@ -9,9 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import com.example.demo.place.service.CuratedPlaceStationService;
 
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,24 +18,6 @@ import java.util.stream.Collectors;
 public class PlaceConfig {
 
     private static final Logger log = LoggerFactory.getLogger(PlaceConfig.class);
-
-    /** 평상시 부팅에는 DB를 변경하지 않는다. 초기 적재/명시적 재구축 때만 옵션으로 실행한다. */
-    @Bean
-    @ConditionalOnProperty(name = "app.place.rebuild-station-links", havingValue = "true")
-    public ApplicationRunner rebuildPlaceStationLinks(CuratedPlaceStationService service, StationIndex index) {
-        return args -> {
-            int stored = service.rebuildAll();
-            int queried = 0;
-            for (String station : index.names()) {
-                var results = service.findNearby(station);
-                if (!results.isEmpty()) log.info("Curated nearby {}: {}", station, results.size());
-                queried += results.size();
-            }
-            if (stored != queried) throw new com.example.demo.common.exception.BusinessException(
-                    com.example.demo.common.exception.ErrorCode.INTERNAL_ERROR, "역 연결 저장/조회 수 불일치");
-            log.info("Curated station links rebuilt and queried: {}", stored);
-        };
-    }
 
     /**
      * 역별 검색·지도 중심점을 부팅 시 한 번 계산한다.

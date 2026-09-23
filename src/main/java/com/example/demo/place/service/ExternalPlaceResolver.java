@@ -66,7 +66,7 @@ public class ExternalPlaceResolver {
             throw new BusinessException(ErrorCode.PLACE_PROVIDER_UNAVAILABLE);
         }
         // 카카오의 반경 판정만 믿지 않고 목록과 동일한 거리 함수로 경계를 재확인한다.
-        int distance = CuratedPlaceStationService.distanceMeters(latitude.doubleValue(), longitude.doubleValue(),
+        int distance = PlaceDistance.meters(latitude.doubleValue(), longitude.doubleValue(),
                 center.latitude().doubleValue(), center.longitude().doubleValue());
         if (distance > RADIUS_METERS) {
             throw new BusinessException(ErrorCode.PLACE_NOT_IN_SEARCH_RESULTS);

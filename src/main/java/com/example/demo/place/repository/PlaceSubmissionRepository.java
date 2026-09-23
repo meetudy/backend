@@ -13,7 +13,7 @@ public interface PlaceSubmissionRepository extends JpaRepository<PlaceSubmission
             SELECT s.id FROM place_submission s
             WHERE s.submitter_type='ANONYMOUS' AND s.submission_status='PENDING'
               AND s.created_at >= :activation AND s.created_at < :end
-              AND NOT EXISTS (SELECT 1 FROM submission_notification_receipt r WHERE r.submission_id=s.id)
+              AND s.notification_job_id IS NULL
             ORDER BY s.id
             """, nativeQuery = true)
     java.util.List<Long> findUnnotifiedSubmissionIds(

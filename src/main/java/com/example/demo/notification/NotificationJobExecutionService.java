@@ -68,7 +68,11 @@ public class NotificationJobExecutionService {
         try {
             return transactions.execute(tx -> {
                 if (jobs.completeExecution(execution.jobId(), execution.token(), "SUCCEEDED") != 1) return false;
-                for (long id : ids) jobs.recordDelivered(id, execution.jobId());
+                for (long id : ids) {
+                    // 누락되거나 이미 완료된 제보가 있으면 작업 상태와 앞선 갱신도 함께 롤백한다.
+                    if (jobs.recordDelivered(id, execution.jobId()) != 1)
+                        throw new BusinessException(ErrorCode.INTERNAL_ERROR);
+                }
                 return true;
             });
         } catch (DataAccessException ex) {

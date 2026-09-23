@@ -2,7 +2,9 @@
 
 참가자들의 출발역으로 지하철 이동시간을 비교하고 중간지점과 주변 장소를 추천하는 GDGoC DJU 팀 프로젝트다.
 
-**2026-09-23 기준:** [현재 시스템 상태](docs/current-system-status.md)에서 로컬 구현·AWS 확인·남은 작업을 구분한다. 과거 실험 수치는 당시 결과이며 현재 서비스 데이터 수나 성능 보장이 아니다.
+**2026-09-24 기준:** [현재 시스템 상태](docs/current-system-status.md)에서 로컬 구현·AWS 확인·남은 작업을 구분한다. 과거 실험 수치는 당시 결과이며 현재 서비스 데이터 수나 성능 보장이 아니다.
+
+V23에서 기존 API를 유지하면서 소스 기준 **17→13개 테이블**로 정리했다. [구현·검증·배포 조건](docs/schema-simplification-v23-2026-09-24.md). 개발/AWS DB 적용은 별도이며 공공데이터 비교·모임 호환 필드·content API는 유지한다.
 
 ## 현재 기능
 
@@ -19,7 +21,7 @@
 
 | 항목 | 확인 상태 |
 |---|---|
-| 스키마 | 소스 V1~V21. AWS V21 success=1 사용자 출력 확인 |
+| 스키마 | 소스 V1~V23, 13개 테이블. V22·V23은 AWS 미적용, AWS 확인은 V21까지 |
 | 상세·도보·별점 | AWS HTTPS 상세/도보 200, 별점 4→5 수정 및 내 점수 조회 200, 평가 수 1 유지 |
 | Nginx 보호 | 앱 127.0.0.1:8080, 로그인·제보 POST IP별/전체 제한 429 및 zone 로그 확인 |
 | 정기 알림 | AWS 활성화·소비자 1개·Webhook 수신 확인. 첫 20시 작업 생성→완료 기록 검증은 남음 |
@@ -32,7 +34,7 @@
 
 1. **추가된 목록 placeId 배포·프론트 반영:** 자체 sourceId와 공통 placeId를 구분한다. 로컬 구현은 완료됐으며 DB 변경은 없다.
 2. 프론트 상세·도보·별점·사진/관리자 승인 연결, 캐시 배포 후 쿼터 측정, 첫 정기 알림 완료 기록 확인.
-3. 공통 placeId 직접 제보·facility_report 이전, 보안 후속 점검, 저장 공간 감시·보관 정책. 유형·대화 가능 확장은 요청 시 재검토한다.
+3. 공통 placeId 직접 제보, V22·V23 배포, 보안 후속 점검, 저장 공간 감시·보관 정책. 유형·대화 가능 확장은 요청 시 재검토한다.
 
 ## 기술 스택과 원칙
 
@@ -59,7 +61,8 @@ docker compose up -d
 - Swagger: `http://localhost:8080/swagger-ui.html`, OpenAPI: `/v3/api-docs`.
 - 일반 검증: `.\gradlew.bat test`. DB·RabbitMQ·실제 외부 API를 쓰는 external 태그 검증은 별도 명시 실행이다. 과거 테스트 수치를 이번 재실행 결과로 취급하지 않는다.
 - 방 만료 차단·자동 정리는 기본 OFF. 개발용 1일 TTL은 운영 수명 합의가 아니다.
-- 역 연결 재구축은 `--app.place.rebuild-station-links=true`로 명시 실행하며 관리자 쓰기와 겹치지 않게 한다.
+- 자체 장소의 800m 거리는 현재 공개 좌표로 요청 시 계산한다. 역 연결 저장·재구축 옵션은 제거했다.
+- V23 격리 DB 검증은 `schemaDbCheck`이며 전용 MySQL 3311에서만 실행한다. 개발 DB 마이그레이션과 구분한다.
 
 ## 문서
 
@@ -67,4 +70,4 @@ docker compose up -d
 
 [모임](docs/room-participant-design-2026-09-13.md) · [장소](docs/place-api-contract-2026-09-12.md) · [별점](docs/rating-api-contract-2026-09-12.md) · [사진·승인](docs/admin-approval-photo-2026-09-15.md) · [보안](docs/security-rate-limits-2026-09-23.md) · [캐시](docs/kakao-nearby-cache-2026-09-23.md) · [알림](docs/notification-current-contract.md)
 
-현행 [DBML](docs/erd.dbml)과 [Chen 도식](docs/erd-chen.drawio)은 V1~V21의 18개 테이블 기준으로 정비했다. DBML은 전체 물리 구조, Chen 8쪽은 주요 식별자와 관계를 담는다. ERD 하단의 접힌 과거 설계와 구분한다. [데이터 출처와 라이선스](THIRD_PARTY_DATA_LICENSES.md)는 고정된 원출처·변경 표시를 보존한다.
+현행 [DBML](docs/erd.dbml)과 [Chen 도식](docs/erd-chen.drawio)은 V1~V23의 13개 테이블 기준이다. DBML은 전체 물리 구조, Chen 한 캔버스는 주요 속성과 관계를 담는다. ERD 하단의 접힌 과거 설계와 구분한다. [데이터 출처와 라이선스](THIRD_PARTY_DATA_LICENSES.md)는 고정된 원출처·변경 표시를 보존한다.

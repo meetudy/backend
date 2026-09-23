@@ -45,7 +45,7 @@ class NotificationSubmissionMysqlIntegrationTest {
     }
 
     @AfterEach void cleanup() {
-        for (long id : inserted) jdbc.update("DELETE FROM submission_notification_receipt WHERE submission_id=?", id);
+        for (long id : inserted) jdbc.update("UPDATE place_submission SET notification_job_id=NULL WHERE id=?", id);
         for (long id : inserted) jdbc.update("DELETE FROM place_submission WHERE id=?", id);
         inserted.clear();
         jdbc.update("DELETE FROM submission_notification_activation WHERE id=1");
@@ -168,7 +168,7 @@ class NotificationSubmissionMysqlIntegrationTest {
             assertEquals(SubmissionNotificationJob.Status.SUCCEEDED, jobs.findById(id).orElseThrow().getStatus());
             assertEquals(2, submissions.findUnnotifiedSubmissionIds(begin, finish.plusSeconds(1)).size(), "종료 경계와 전송 도중 커밋된 제보는 미통지로 남는다");
         } finally {
-            jdbc.update("DELETE FROM submission_notification_receipt WHERE job_id=?", id);
+            jdbc.update("UPDATE place_submission SET notification_job_id=NULL WHERE notification_job_id=?", id);
             jdbc.update("DELETE FROM submission_notification_job WHERE id=?", id);
         }
     }
@@ -202,15 +202,45 @@ class NotificationSubmissionMysqlIntegrationTest {
             assertEquals(1, sender.received().size());
             assertEquals(1, sender.received().getFirst().count());
             long newJob = jobs.findByWindowEnd(finish).orElseThrow().getId();
-            assertEquals(newJob, jdbc.queryForObject("SELECT job_id FROM submission_notification_receipt WHERE submission_id=?", Long.class, oldSubmission));
+            assertEquals(newJob, jdbc.queryForObject("SELECT notification_job_id FROM place_submission WHERE id=?", Long.class, oldSubmission));
             assertEquals(SubmissionNotificationJob.Status.SUCCEEDED, jobs.findById(newJob).orElseThrow().getStatus());
         } finally {
-            jdbc.update("DELETE FROM submission_notification_receipt WHERE submission_id=?", oldSubmission);
+            jdbc.update("UPDATE place_submission SET notification_job_id=NULL WHERE id=?", oldSubmission);
             jdbc.update("DELETE FROM submission_notification_job WHERE window_end=? OR id=?", finish, oldJob);
         }
     }
 
-    @Test void receiptInsertFailureRollsBackJobCompletionAndEarlierReceipts() {
+    @Test void alreadyNotifiedSubmissionCannotBeReassignedAndEntitySavePreservesMark() {
+        var now = jdbc.queryForObject("SELECT TIMESTAMPADD(HOUR,9,UTC_TIMESTAMP(6))", LocalDateTime.class);
+        long submission = add(now.minusMinutes(2), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
+        var jobs = new JpaRepositoryFactory(SharedEntityManagerCreator.createSharedEntityManager(factory.getObject()))
+                .getRepository(SubmissionNotificationJobRepository.class);
+        long first = new TransactionTemplate(manager).execute(tx -> jobs.saveAndFlush(
+                SubmissionNotificationJob.pending(now.minusHours(1), now.minusMinutes(1))).getId());
+        long second = new TransactionTemplate(manager).execute(tx -> jobs.saveAndFlush(
+                SubmissionNotificationJob.pending(now.minusHours(1), now.minusSeconds(30))).getId());
+        try {
+            var service = new NotificationJobExecutionService(jobs, manager);
+            var owner = service.tryAcquire(first).orElseThrow();
+            new TransactionTemplate(manager).executeWithoutResult(tx -> {
+                var stale = submissions.findById(submission).orElseThrow();
+                assertTrue(service.completeDelivered(owner, List.of(submission)));
+                org.springframework.test.util.ReflectionTestUtils.setField(stale, "note", "review update");
+                submissions.flush();
+            });
+            var nextOwner = service.tryAcquire(second).orElseThrow();
+            assertThrows(com.example.demo.common.exception.BusinessException.class,
+                    () -> service.completeDelivered(nextOwner, List.of(submission)));
+            assertEquals(first, jdbc.queryForObject("SELECT notification_job_id FROM place_submission WHERE id=?", Long.class, submission));
+            assertEquals(SubmissionNotificationJob.Status.PROCESSING, jobs.findById(second).orElseThrow().getStatus());
+            assertFalse(submissions.findUnnotifiedSubmissionIds(now.minusHours(1), now).contains(submission));
+        } finally {
+            jdbc.update("UPDATE place_submission SET notification_job_id=NULL WHERE id=?", submission);
+            jdbc.update("DELETE FROM submission_notification_job WHERE id IN (?,?)", first, second);
+        }
+    }
+
+    @Test void missingSubmissionRollsBackJobCompletionAndEarlierMarks() {
         var now = jdbc.queryForObject("SELECT TIMESTAMPADD(HOUR,9,UTC_TIMESTAMP(6))", LocalDateTime.class);
         long submission = add(now.minusMinutes(2), SubmitterType.ANONYMOUS, ReviewStatus.PENDING);
         var jobs = new JpaRepositoryFactory(SharedEntityManagerCreator.createSharedEntityManager(factory.getObject()))
@@ -220,13 +250,13 @@ class NotificationSubmissionMysqlIntegrationTest {
         try {
             var service = new NotificationJobExecutionService(jobs, manager);
             var owner = service.tryAcquire(job).orElseThrow();
-            // 수동 RepositoryFactory에는 Boot의 예외 변환기가 없어 Hibernate 원본 예외를 확인한다.
-            assertThrows(org.hibernate.exception.ConstraintViolationException.class,
+            // UPDATE 0건을 실패로 처리해야 앞서 성공한 제보 갱신도 롤백된다.
+            assertThrows(com.example.demo.common.exception.BusinessException.class,
                     () -> service.completeDelivered(owner, List.of(submission, Long.MAX_VALUE)));
             assertEquals(SubmissionNotificationJob.Status.PROCESSING, jobs.findById(job).orElseThrow().getStatus());
-            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM submission_notification_receipt WHERE job_id=?", Integer.class, job));
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM place_submission WHERE notification_job_id=?", Integer.class, job));
         } finally {
-            jdbc.update("DELETE FROM submission_notification_receipt WHERE job_id=?", job);
+            jdbc.update("UPDATE place_submission SET notification_job_id=NULL WHERE notification_job_id=?", job);
             jdbc.update("DELETE FROM submission_notification_job WHERE id=?", job);
         }
     }

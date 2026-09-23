@@ -4,7 +4,6 @@ import com.example.demo.admin.repository.AdminRepository;
 import com.example.demo.admin.service.AdminPlaceApprovalService;
 import com.example.demo.place.entity.*;
 import com.example.demo.place.repository.*;
-import com.example.demo.place.service.CuratedPlaceStationService;
 import com.example.demo.common.exception.*;
 import jakarta.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,9 +28,9 @@ class AdminPlaceApprovalTest {
   assertThat(p.getBasicSourceReference()).isEqualTo("매장 공식 안내 직접 확인");
   assertThat(p.getLatitude()).isEqualByComparingTo("37.5");
   verifyNoInteractions(lookups);
-  verify(stations).connectNew(p);
+  verify(places).saveAndFlush(p);
  }
- @Test void correctionUpdatesExistingPlaceAndRecalculatesItsLinks() {
+ @Test void correctionUpdatesExistingPlaceCoordinates() {
   var s=setup();
   var p=CuratedPlace.createReviewRequired("기존","주소",BasicSourceType.PUBLIC_DATA,"123",LocalDateTime.now());
   p.activate();p.applyApprovedDescription("기존 설명");
@@ -40,8 +39,8 @@ class AdminPlaceApprovalTest {
   assertThat(s.getResolvedCuratedPlace()).isSameAs(p);
   assertThat(p.getName()).isEqualTo("확인 카페");
   assertThat(p.getDescription()).isEqualTo("기존 설명");
-  verify(stations).reconnect(p);
-  verify(stations,never()).connectNew(any());
+  assertThat(p.getLatitude()).isEqualByComparingTo("37.5");
+  assertThat(p.getLongitude()).isEqualByComparingTo("127.0");
  }
  @Test void incompleteOrInvalidCorrectionDoesNotWrite() {
   var s=setup();
@@ -56,7 +55,7 @@ class AdminPlaceApprovalTest {
   for(var basic:invalid) assertThatThrownBy(()->service.approve("admin",1L,basic))
     .isInstanceOfSatisfying(BusinessException.class,e->assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_PLACE_SUBMISSION));
   assertThat(s.getStatus()).isEqualTo(ReviewStatus.PENDING);
-  verifyNoInteractions(jdbc,places,lookups,stations);
+  verifyNoInteractions(jdbc,places,lookups);
  }
  @Test void manualInformationCannotRepublishHiddenPlace() {
   var s=setup();
@@ -71,8 +70,7 @@ class AdminPlaceApprovalTest {
  final PlaceSubmissionLookupRepository lookups=mock(PlaceSubmissionLookupRepository.class);
  final CuratedPlaceRepository places=mock(CuratedPlaceRepository.class);
  final JdbcTemplate jdbc=mock(JdbcTemplate.class);
- final CuratedPlaceStationService stations=mock(CuratedPlaceStationService.class);
- final AdminPlaceApprovalService service=new AdminPlaceApprovalService(admins,submissions,lookups,places,jdbc,mock(EntityManager.class),stations);
+ final AdminPlaceApprovalService service=new AdminPlaceApprovalService(admins,submissions,lookups,places,jdbc,mock(EntityManager.class));
  PlaceSubmission setup() {
   when(admins.findByLoginId("admin")).thenReturn(Optional.of(Admin.create("admin","unused","검수자")));
   var s=PlaceSubmission.anonymousKakao("123","https://place.map.kakao.com/123")
@@ -93,7 +91,6 @@ class AdminPlaceApprovalTest {
   assertThat(p.getPowerLevel()).isEqualTo(PowerLevel.UNKNOWN);
   assertThat(s.getStatus()).isEqualTo(ReviewStatus.APPROVED);
   assertThat(s.getResolvedCuratedPlace()).isSameAs(p);
-  verifyNoInteractions(stations);
   assertThatThrownBy(()->service.approve("admin",1L)).isInstanceOfSatisfying(BusinessException.class,
     e->assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PLACE_SUBMISSION_ALREADY_REVIEWED));
  }

@@ -1,5 +1,5 @@
-// V1~V21 SQL에서 대조한 현행 물리 모델 — 2026-09-23
-// DB 접속/마이그레이션 실행 아님. 미구현 목표 컬럼을 포함하지 않는다.
+// V1~V23 SQL에서 대조한 현행 물리 모델 — 2026-09-24
+// V23은 로컬 구현·격리 DB 검증 대상. AWS 확인은 V21까지이며 운영 적용을 뜻하지 않는다.
 // 타입·NULL·DEFAULT·명시 PK/UNIQUE/INDEX/CHECK/FK 반영. MySQL 자동 FK 지원 인덱스는 별도 열거하지 않는다.
 // API 목록 placeId 추가는 응답 변경이며 스키마 변경이 아니다. 상세: erd.md / domain.md
 
@@ -76,39 +76,6 @@ Table participant {
   Note: 'PK id로 식별. 닉네임·출발역 중복 허용. station_name은 메모리 대표 역 이름이며 물리 STATION FK 없음.'
 }
 
-Table station_collection {
-  station_name "varchar(50)" [pk, not null]
-  collected_at datetime [not null]
-  place_count int [not null, default: 0]
-  Note: 'V2 레거시 수집 이력. 현재 추천/캐시 흐름에서 사용하지 않음.'
-}
-
-Table place {
-  id bigint [pk, increment, not null]
-  station_name "varchar(50)" [not null]
-  kakao_id "varchar(32)" [not null]
-  name "varchar(100)" [not null]
-  category_name "varchar(100)"
-  category_group_code "varchar(10)"
-  tier tinyint
-  latitude "decimal(10,7)"
-  longitude "decimal(10,7)"
-  road_address "varchar(200)"
-  place_url "varchar(200)"
-  phone "varchar(30)"
-  has_wifi boolean
-  has_power boolean
-  reservable boolean
-  feature_source "varchar(20)"
-  feature_updated_at datetime
-  fetched_at datetime [not null]
-  indexes {
-    (station_name, kakao_id) [unique, name: 'uk_place_station_kakao']
-    (station_name, tier) [name: 'idx_place_station_tier']
-  }
-  Note: 'V2 레거시 테이블. 현재 Kakao 검색 캐시로 사용하지 않음. 1분 캐시는 프로세스 메모리에만 있음.'
-}
-
 Table curated_place {
   id bigint [pk, increment, not null]
   name "varchar(100)" [not null]
@@ -148,20 +115,6 @@ Table curated_place {
     `(latitude IS NULL AND longitude IS NULL) OR (latitude IS NOT NULL AND longitude IS NOT NULL)` [name: 'chk_curated_place_coordinates']
   }
   Note: '자체 PK와 공통 place_identity_id는 다르다. 후자는 NOT NULL UNIQUE FK. 기존 kakao_place_id와 UNIQUE도 DB에 보존. 현재 place_type은 CAFE만 허용.'
-}
-
-Table curated_place_station {
-  curated_place_id bigint [not null]
-  station_name "varchar(50)" [not null]
-  straight_line_distance_meters int [not null]
-  indexes {
-    (curated_place_id, station_name) [pk]
-    (station_name, straight_line_distance_meters, curated_place_id) [name: 'idx_curated_place_station_lookup']
-  }
-  checks {
-    `straight_line_distance_meters >= 0` [name: 'chk_curated_place_station_distance']
-  }
-  Note: '복합 PK. 800m 안의 모든 지원 역을 연결하며 최대3개 제한 없음. station_name에 물리 FK 없음.'
 }
 
 Table admin {
@@ -208,10 +161,12 @@ Table place_submission {
   rejection_reason "varchar(500)"
   created_at "datetime(6)" [not null]
   submitted_description text
+  notification_job_id bigint
   indexes {
     (submission_status, created_at) [name: 'idx_place_submission_pending']
     (submitted_kakao_place_id, submission_status) [name: 'idx_place_submission_kakao']
     resolved_curated_place_id [name: 'idx_place_submission_resolved_place']
+    notification_job_id [name: 'idx_submission_notification_job']
   }
   checks {
     `power_level IS NOT NULL OR seat_level IS NOT NULL OR wifi_status IS NOT NULL OR reservation_status IS NOT NULL OR size_level IS NOT NULL` [name: 'chk_place_submission_has_value']
@@ -228,46 +183,7 @@ Table place_submission {
     `size_level IS NULL OR size_level IN ('SMALL', 'MEDIUM', 'LARGE')` [name: 'chk_place_submission_size']
     ` (submission_status = 'PENDING' AND resolved_curated_place_id IS NULL AND reviewed_by_admin_id IS NULL AND reviewed_at IS NULL AND rejection_reason IS NULL) OR (submission_status = 'APPROVED' AND resolved_curated_place_id IS NOT NULL AND reviewed_by_admin_id IS NOT NULL AND reviewed_at IS NOT NULL AND rejection_reason IS NULL) OR (submission_status = 'REJECTED' AND resolved_curated_place_id IS NULL AND reviewed_by_admin_id IS NOT NULL AND reviewed_at IS NOT NULL AND rejection_reason IS NOT NULL) ` [name: 'chk_place_submission_review_state']
   }
-  Note: '카카오 ID 기반 신규/수정 접수. 공통 place_identity_id 직접 FK 없음. 승인 결과와 심사자는 선택 FK. description은 공개 설명 후보.'
-}
-
-Table facility_report {
-  id bigint [pk, increment, not null]
-  curated_place_id bigint [not null]
-  submitter_type "varchar(20)" [not null]
-  source_type "varchar(20)"
-  report_status "varchar(20)" [not null, default: 'PENDING']
-  observed_at datetime
-  evidence_reference "varchar(500)"
-  note "varchar(500)"
-  power_level "varchar(20)"
-  seat_level "varchar(20)"
-  wifi_status "varchar(20)"
-  reservation_status "varchar(20)"
-  size_level "varchar(20)"
-  reviewed_by_admin_id bigint
-  reviewed_at datetime
-  rejection_reason "varchar(500)"
-  created_at datetime [not null]
-  indexes {
-    (curated_place_id, created_at) [name: 'idx_facility_report_place']
-    (report_status, created_at) [name: 'idx_facility_report_pending']
-  }
-  checks {
-    `power_level IS NOT NULL OR seat_level IS NOT NULL OR wifi_status IS NOT NULL OR reservation_status IS NOT NULL OR size_level IS NOT NULL` [name: 'chk_facility_report_has_value']
-    `submitter_type IN ('ANONYMOUS', 'GDG', 'ADMIN', 'SYSTEM')` [name: 'chk_facility_report_submitter_type']
-    `source_type IS NULL OR source_type IN ('GITHUB', 'BLOG', 'OTHER')` [name: 'chk_facility_report_source_type']
-    `submitter_type <> 'SYSTEM' OR (source_type IS NOT NULL AND evidence_reference IS NOT NULL)` [name: 'chk_facility_report_system_source']
-    `source_type IS NULL OR evidence_reference IS NOT NULL` [name: 'chk_facility_report_source_reference']
-    `report_status IN ('PENDING', 'APPROVED', 'REJECTED')` [name: 'chk_facility_report_status']
-    `power_level IS NULL OR power_level IN ('NONE', 'FEW', 'MANY')` [name: 'chk_facility_report_power']
-    `seat_level IS NULL OR seat_level IN ('FEW', 'MEDIUM', 'MANY')` [name: 'chk_facility_report_seat']
-    `wifi_status IS NULL OR wifi_status IN ('AVAILABLE', 'UNAVAILABLE')` [name: 'chk_facility_report_wifi']
-    `reservation_status IS NULL OR reservation_status IN ('AVAILABLE', 'UNAVAILABLE')` [name: 'chk_facility_report_reservation']
-    `size_level IS NULL OR size_level IN ('SMALL', 'MEDIUM', 'LARGE')` [name: 'chk_facility_report_size']
-    ` (report_status = 'PENDING' AND reviewed_by_admin_id IS NULL AND reviewed_at IS NULL AND rejection_reason IS NULL) OR (report_status = 'APPROVED' AND reviewed_by_admin_id IS NOT NULL AND reviewed_at IS NOT NULL AND rejection_reason IS NULL) OR (report_status = 'REJECTED' AND reviewed_by_admin_id IS NOT NULL AND reviewed_at IS NOT NULL AND rejection_reason IS NOT NULL) ` [name: 'chk_facility_report_review_state']
-  }
-  Note: 'DB에 남아 있는 기존 시설 제보 테이블. 새 공개 API는 없음. 이전·제거 미수행.'
+  Note: 'V22 notification_job_id는 nullable FK이며 NULL은 미통지, 값은 성공 작업이다. 카카오 ID 기반 신규/수정 접수. 공통 place_identity_id 직접 FK 없음. 승인 결과와 심사자는 선택 FK. description은 공개 설명 후보.'
 }
 
 Table place_submission_lookup {
@@ -349,12 +265,6 @@ Table submission_notification_activation {
   Note: 'FK 없는 singleton(id=1). 최초 활성화 시각 보존. 시각 DATETIME(6).'
 }
 
-Table submission_notification_receipt {
-  submission_id bigint [pk, not null]
-  job_id bigint [not null]
-  Note: '제보별 완료0..1개. 두 FK는 삭제를 제한. 작업 성공과 receipt를 같은 트랜잭션에 저장.'
-}
-
 Table place_rating {
   place_identity_id bigint [not null]
   anonymous_identifier "char(36)" [not null]
@@ -371,17 +281,12 @@ Table place_rating {
 Ref : station_edges.from_node_id > station_nodes.id [delete: restrict]
 Ref : station_edges.to_node_id > station_nodes.id [delete: restrict]
 Ref fk_participant_room : participant.room_id > room.id [delete: cascade]
-Ref fk_place_collection : place.station_name > station_collection.station_name [delete: cascade]
 Ref fk_curated_place_identity : place_identity.id - curated_place.place_identity_id [delete: restrict]
-Ref fk_curated_place_station_place : curated_place_station.curated_place_id > curated_place.id [delete: cascade]
 Ref fk_place_submission_place : place_submission.resolved_curated_place_id > curated_place.id [delete: restrict]
 Ref fk_place_submission_admin : place_submission.reviewed_by_admin_id > admin.id [delete: restrict]
-Ref fk_facility_report_place : facility_report.curated_place_id > curated_place.id [delete: restrict]
-Ref fk_facility_report_admin : facility_report.reviewed_by_admin_id > admin.id [delete: restrict]
+Ref fk_submission_notification_job : place_submission.notification_job_id > submission_notification_job.id [delete: restrict]
 Ref fk_submission_lookup : place_submission.id - place_submission_lookup.submission_id [delete: cascade]
 Ref fk_submission_photo : place_submission_photo.submission_id > place_submission.id [delete: restrict]
-Ref fk_notification_receipt_submission : place_submission.id - submission_notification_receipt.submission_id [delete: restrict]
-Ref fk_notification_receipt_job : submission_notification_receipt.job_id > submission_notification_job.id [delete: restrict]
 Ref fk_place_rating_identity : place_rating.place_identity_id > place_identity.id [delete: restrict]
 
 TableGroup "지하철" {
@@ -397,7 +302,6 @@ TableGroup "모임" {
 TableGroup "장소·평가" {
   place_identity
   curated_place
-  curated_place_station
   place_rating
 }
 
@@ -411,11 +315,4 @@ TableGroup "제보·심사" {
 TableGroup "정기 알림" {
   submission_notification_job
   submission_notification_activation
-  submission_notification_receipt
-}
-
-TableGroup "잔존 레거시" {
-  place
-  station_collection
-  facility_report
 }

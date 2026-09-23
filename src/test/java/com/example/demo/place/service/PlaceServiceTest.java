@@ -18,7 +18,7 @@ import static org.mockito.Mockito.*;
 /** 외부 API·DB 없이 설문 우선순위, 출처 병합, 거리 경계, 실패 처리를 검증한다. */
 class PlaceServiceTest {
     private final StationSearchCenter.Coordinate center = new StationSearchCenter.Coordinate(BigDecimal.ZERO, BigDecimal.ZERO);
-    private final CuratedPlaceStationService curated = mock(CuratedPlaceStationService.class);
+    private final CuratedPlaceNearbyService curated = mock(CuratedPlaceNearbyService.class);
     private final KakaoPlaceCollector collector = mock(KakaoPlaceCollector.class);
     private final StationSearchCenter centers = mock(StationSearchCenter.class);
     private final com.example.demo.place.repository.RatingPlaceRepository identities = mock(com.example.demo.place.repository.RatingPlaceRepository.class);
@@ -47,7 +47,7 @@ class PlaceServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(place.getPlaceIdentity(), "kakaoPlaceId", "same");
         place.updateFacilities(PowerLevel.MANY, SeatLevel.UNKNOWN, AvailabilityStatus.UNKNOWN,
                 AvailabilityStatus.UNKNOWN, SizeLevel.UNKNOWN);
-        var result = service.merge(List.of(CuratedPlaceStation.link(place,"역",100)),
+        var result = service.merge(List.of(new CuratedPlaceNearbyService.NearbyPlace(place,100)),
                 List.of(live("same","카페","0"),live("other","카페","0"),live("other","카페","0")),center);
         assertThat(result).hasSize(2);
         assertThat(result.getFirst().source()).isEqualTo(Source.CURATED);
@@ -94,7 +94,7 @@ class PlaceServiceTest {
                 BasicSourceType.DIRECT, null, java.time.LocalDateTime.now());
         org.springframework.test.util.ReflectionTestUtils.setField(place, "id", 7L);
         org.springframework.test.util.ReflectionTestUtils.setField(place.getPlaceIdentity(), "id", 12L);
-        when(curated.findNearby("역")).thenReturn(List.of(CuratedPlaceStation.link(place,"역",100)));
+        when(curated.findNearby("역")).thenReturn(List.of(new CuratedPlaceNearbyService.NearbyPlace(place,100)));
         when(centers.get("역")).thenReturn(center);
         when(collector.collectByDistance(any())).thenReturn(List.of());
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(

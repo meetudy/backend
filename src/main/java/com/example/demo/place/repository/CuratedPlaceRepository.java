@@ -1,14 +1,13 @@
 package com.example.demo.place.repository;
 
 import com.example.demo.place.entity.CuratedPlace;
-import com.example.demo.place.entity.PlaceVisibilityStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-/** 승인된 자체 장소를 읽는다. 초기 역 연결 작업은 좌표가 있는 공개 장소만 대상으로 한다. */
+/** 승인된 자체 장소를 읽는다. 주변 검색은 현재 공개 상태와 좌표를 기준으로 한다. */
 public interface CuratedPlaceRepository extends JpaRepository<CuratedPlace, Long> {
     java.util.Optional<CuratedPlace> findByPlaceIdentityId(Long id);
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
@@ -22,8 +21,11 @@ public interface CuratedPlaceRepository extends JpaRepository<CuratedPlace, Long
     @Query("select (count(p) > 0) from CuratedPlace p where p.placeIdentity.kakaoPlaceId = :kakaoPlaceId")
     boolean existsByKakaoPlaceId(@Param("kakaoPlaceId") String kakaoPlaceId);
 
-    // 메서드 이름을 Spring Data JPA가 WHERE 조건으로 변환한다.
-    // APPROVED는 제안의 심사 상태이고, ACTIVE는 승인 장소의 현재 공개 상태다.
-    List<CuratedPlace> findByVisibilityStatusAndLatitudeIsNotNullAndLongitudeIsNotNull(
-            PlaceVisibilityStatus visibilityStatus);
+    // 공통 식별자를 함께 읽어 트랜잭션 밖 목록 변환에서 추가 조회/N+1을 만들지 않는다.
+    @Query("""
+            select p from CuratedPlace p join fetch p.placeIdentity
+            where p.visibilityStatus = com.example.demo.place.entity.PlaceVisibilityStatus.ACTIVE
+              and p.latitude is not null and p.longitude is not null
+            """)
+    List<CuratedPlace> findActiveWithCoordinates();
 }

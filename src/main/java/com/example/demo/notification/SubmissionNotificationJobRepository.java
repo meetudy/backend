@@ -32,8 +32,8 @@ public interface SubmissionNotificationJobRepository extends JpaRepository<Submi
 
     /** 작업 완료와 같은 트랜잭션에서, 전송 시 선택한 ID만 기록한다. */
     @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.data.jpa.repository.Query(value = "INSERT INTO submission_notification_receipt(submission_id,job_id) VALUES (:submission,:job)", nativeQuery = true)
-    void recordDelivered(@org.springframework.data.repository.query.Param("submission") long submissionId,
+    @org.springframework.data.jpa.repository.Query(value = "UPDATE place_submission SET notification_job_id=:job WHERE id=:submission AND notification_job_id IS NULL", nativeQuery = true)
+    int recordDelivered(@org.springframework.data.repository.query.Param("submission") long submissionId,
                          @org.springframework.data.repository.query.Param("job") long jobId);
     /** 전송 시작 전에 실행 주인과 남은 10초를 확인하고 시도 횟수를 기록한다. */
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true, flushAutomatically = true)

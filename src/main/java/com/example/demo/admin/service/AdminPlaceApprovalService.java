@@ -4,7 +4,6 @@ import com.example.demo.admin.repository.AdminRepository;
 import com.example.demo.common.exception.*;
 import com.example.demo.place.entity.*;
 import com.example.demo.place.repository.*;
-import com.example.demo.place.service.CuratedPlaceStationService;
 import jakarta.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -21,12 +20,11 @@ public class AdminPlaceApprovalService {
     private final CuratedPlaceRepository places;
     private final JdbcTemplate jdbc;
     private final EntityManager em;
-    private final CuratedPlaceStationService stations;
     public AdminPlaceApprovalService(AdminRepository admins, PlaceSubmissionRepository submissions,
             PlaceSubmissionLookupRepository lookups, CuratedPlaceRepository places, JdbcTemplate jdbc,
-            EntityManager em, CuratedPlaceStationService stations) {
+            EntityManager em) {
         this.admins=admins; this.submissions=submissions; this.lookups=lookups; this.places=places;
-        this.jdbc=jdbc; this.em=em; this.stations=stations;
+        this.jdbc=jdbc; this.em=em;
     }
     @Transactional
     public AdminPlaceReviewService.Reviewed approve(String loginId, Long id) {
@@ -73,8 +71,7 @@ public class AdminPlaceApprovalService {
         place.applyApprovedFacilities(s.getPowerLevel(),s.getSeatLevel(),s.getWifiStatus(),s.getReservationStatus(),s.getSizeLevel());
         place.applyApprovedDescription(s.getSubmittedDescription());
         places.saveAndFlush(place);
-        if (created) stations.connectNew(place);
-        else if (basic != null) stations.reconnect(place);
+        // 주변 검색은 현재 좌표로 계산하므로 승인 트랜잭션에서 역 연결을 갱신할 필요가 없다.
         s.approve(admin,place);
         return new AdminPlaceReviewService.Reviewed(s.getId(),s.getStatus());
     }

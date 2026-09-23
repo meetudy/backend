@@ -76,6 +76,17 @@ tasks.register('ratingDbCheck', Test) {
     outputs.upToDateWhen { false }
 }
 
+// V23 제거·데이터 보존·JPA 조회를 개발 DB와 분리한 MySQL(3311)에서 검증한다.
+tasks.register('schemaDbCheck', Test) {
+    group = 'verification'
+    description = 'Verify V23 migration and nearby queries against isolated MySQL on port 3311'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'external' }
+    filter { includeTestsMatching 'com.example.demo.place.repository.SchemaSimplificationMysqlIntegrationTest' }
+    outputs.upToDateWhen { false }
+}
+
 tasks.named('test') {
 	// 실제 Kakao API 를 호출하는 실험은 평소 테스트와 분리한다.
 	// 외부 상태·쿼터 때문에 일반 회귀 테스트에 섞으면 CI 가 불안정해진다.

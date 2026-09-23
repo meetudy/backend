@@ -1,13 +1,13 @@
-# 현행 관계 모델 — V21 / 2026-09-23
+# 현행 관계 모델 — V23 / 2026-09-24
 
-기준은 src/main/resources/db/migration의 V1~V21이다. AWS V21 적용은 사용자 출력으로 확인했으며 이번 정비에서는 서버 DB에 접속하거나 변경하지 않았다. 소스에 선언된 **18개 테이블·164개 컬럼·15개 FK**를 기준으로 DBML과 Chen을 다시 맞췄다.
+기준은 src/main/resources/db/migration의 V1~V23이다. 소스의 **13개 테이블·122개 컬럼·10개 FK**를 반영한다. 기존17개에서 미사용3개·파생 역 연결1개를 제거했다. 개발/AWS DB는 이번에 변경하지 않았으며 AWS 마지막 확인은 V21이다. [변경·검증·배포 조건](schema-simplification-v23-2026-09-24.md).
 
 | 문서 | 읽는 목적 |
 |---|---|
-| [DBML](erd.dbml) | 전체 물리 컬럼·타입·NULL·기본값·PK·명시 인덱스·CHECK·FK 확인 |
-| [Chen 도식](erd-chen.drawio) | 8쪽으로 나눈 관계·카디널리티·주요 식별자 확인. 모든 속성을 나열한 도식은 아님 |
-| 이 문서의 현행 본문 | 관계 요약과 API 식별자 대응, 현재 사용 범위 확인 |
-| 하단 접힌 이전 기록 | 과거 목표와 결정 경위. 현재 물리 모델로 사용하지 않음 |
+| [DBML](erd.dbml) | 전체 물리 컬럼·타입·NULL·기본값·PK·명시 인덱스·CHECK·FK |
+| [Chen XML](erd-chen-single-page.xml) / [편집 원본](erd-chen.drawio) | 한 캔버스의 주요 속성·관계·카디널리티. 전체 컬럼은 엔티티 툴팁 |
+| 이 문서 | 관계 요약과 API 식별자 구분 |
+| 하단 접힌 이전 기록 | 과거 목표·결정 경위. 현행 모델이 아님 |
 
 ## 전체 관계
 
@@ -16,73 +16,55 @@ erDiagram
     room ||--o{ participant : contains
     place_identity ||--o| curated_place : identifies
     place_identity ||--o{ place_rating : rated
-    curated_place ||--o{ curated_place_station : near
     curated_place o|--o{ place_submission : resolves
     admin o|--o{ place_submission : reviews
     place_submission ||--o| place_submission_lookup : compared
     place_submission ||--o{ place_submission_photo : contains
-    curated_place ||--o{ facility_report : legacy
-    admin o|--o{ facility_report : reviews
-    place_submission ||--o| submission_notification_receipt : notified
-    submission_notification_job ||--o{ submission_notification_receipt : includes
+    submission_notification_job o|--o{ place_submission : notified
     station_nodes ||--o{ station_edges : from_node
     station_nodes ||--o{ station_edges : to_node
-    station_collection ||--o{ place : legacy_collection
     submission_notification_activation {
         tinyint id PK "CHECK id = 1; 독립 singleton"
     }
 ```
 
-station_nodes/station_edges는 지하철 원천 데이터다. 알림 활성화는 독립 singleton 테이블이다. legacy place/station_collection과 모임 확정 컬럼은 남아 있으나 현재 장소 캐시·확정 API로 사용하지 않는다.
+station_nodes/station_edges는 지하철 원천이며 논리 역 중심점은 부팅 시 메모리에 구성한다. 자체 주변 장소는 현재 ACTIVE 장소 좌표로 직선거리800m 이내를 계산한다. **curated_place_station은 저장하지 않는다.** 모임·참가자의 역명 문자열에도 station_nodes를 향한 FK가 없다.
 
-## 장소 식별자와 API 연결
+## 장소 식별자와 API
 
 | 값 | 의미 | 연결 규칙 |
 |---|---|---|
-| curated_place.id | 자체 장소 행 PK | 목록 CURATED.sourceId에 사용 |
-| place_identity.id | 자체·외부 공통 장소 PK | 목록·상세·별점의 placeId에 사용 |
-| curated_place.place_identity_id | 공통 장소 FK | NOT NULL UNIQUE. 자체 장소당 공통 장소 1개, 공통 장소당 자체 장소 0~1개 |
-| place_identity.kakao_place_id | 외부 카카오 식별자 | nullable UNIQUE. 카카오 DB에 걸린 외래키는 아님 |
+| curated_place.id | 자체 장소 행 PK | CURATED.sourceId |
+| place_identity.id | 자체·외부 공통 장소 PK | 목록·상세·별점 placeId |
+| curated_place.place_identity_id | 공통 장소 FK | NOT NULL UNIQUE. 자체 장소당1개, 공통 장소당 자체 장소0~1개 |
+| place_identity.kakao_place_id | 외부 카카오 식별값 | nullable UNIQUE. 외부 DB FK가 아님 |
 
-예를 들어 자체 PK가7이고 연결된 공통 PK가12라면 목록은 sourceId="7", placeId=12를 반환하고 상세에는 placeId=12를 보낸다. 기존 PK를 바꾸거나 별점·사진을 새 테이블로 옮기는 변경이 아니다. 목록에 연결된 공통 ID를 노출하는 응답 보완이다.
+자체 PK7과 공통 PK12가 연결돼 있으면 sourceId="7", placeId=12다. 초기 시드에서 숫자가 같아도 같은 식별자가 아니다. V23은 이 ID를 변경하지 않는다. 외부 후보의 공통 ID가 미발급이면 placeId=null이며 조회로 발급하지 않는다. placeId/kakaoPlaceId/stationName의 요청 규칙은 [API](api.md)를 따른다. 기존 목록 placeId 보완의 AWS 배포·프론트 연결은 별도다.
 
-외부 후보의 공통 ID가 아직 없으면 목록 placeId는 null이다. 목록 조회로 ID를 새로 만들지 않으며 kakaoPlaceId로 상세를 요청할 수 있다. 상세의 두 선택자·stationName 조건은 [API 명세](api.md)를 따른다. 목록 placeId 보완은 로컬 구현·테스트 완료, AWS 배포·프론트 반영은 별도다.
-
-## 테이블 범위와 Chen 쪽 구성
+## 테이블 범위
 
 | 범위 | 테이블 |
 |---|---|
-| 지하철 2개 | station_nodes, station_edges |
-| 모임 2개 | room, participant |
-| 장소·평가 4개 | place_identity, curated_place, curated_place_station, place_rating |
-| 제보·심사 4개 | admin, place_submission, place_submission_lookup, place_submission_photo |
-| 정기 알림 3개 | submission_notification_job, submission_notification_activation, submission_notification_receipt |
-| 잔존 레거시 3개 | place, station_collection, facility_report |
+| 지하철2개 | station_nodes, station_edges |
+| 모임2개 | room, participant |
+| 장소·평가3개 | place_identity, curated_place, place_rating |
+| 제보·심사4개 | admin, place_submission, place_submission_lookup, place_submission_photo |
+| 정기 알림2개 | submission_notification_job, submission_notification_activation |
 
-Chen은 ①공통 장소·역 연결 ②모임·참가자 ③제보·심사 ④비교·사진 ⑤익명 별점 ⑥정기 알림 ⑦지하철 그래프 ⑧잔존 레거시 순서다. 밑줄은 PK이며 복합 PK는 각 구성 속성에 밑줄을 표시했다. FK·UNIQUE는 글자로 구분한다. 지하철 쪽의 출발/도착 노드는 같은 테이블의 역할을 두 번 그린 것이다. 레거시 시설 제보의 선택 관리자 FK는 쪽 하단 설명에 표기했다.
+V22는 제보 완료 기록을 place_submission.notification_job_id FK로 통합했다. V23은 place, station_collection, facility_report, curated_place_station을 제거한다. 앞의 미사용3개는 행이 있으면 DROP 전에 중단하며 자료를 임의 삭제하지 않는다.
 
-## 적용된 제약과 남은 범위
+Chen은13개를 한 캔버스에 표시하고 타원 속성은 핵심값으로 제한한다. 사각형은 엔티티, 마름모는 관계, 밑줄은 PK다. 별점의 밑줄 속성 묶음은 두 컬럼의 복합 PK다. 전체 물리 모델은 DBML을 따른다. 과거8쪽 PNG/ZIP은 이력이며 현행 도식이 아니다.
 
-| 변경 | 현재 물리 구조 |
-|---|---|
-| V10 | admin.role: REVIEWER/OPERATOR/SUPER_ADMIN |
-| V11 | place_submission_lookup: 제보별 공공데이터 비교 결과 |
-| V12 | room.expected_participant_count CHECK 3~8 |
-| V13 | place_identity(id, nullable UNIQUE kakao_place_id), curated_place.place_identity_id NOT NULL UNIQUE FK |
-| V14 | curated_place.description, place_submission.submitted_description, place_submission_photo(image_data MEDIUMBLOB) |
-| V15 | participant 닉네임 UNIQUE 제거, (room_id,id) 일반 인덱스 |
-| V16~V20 | 알림 job·실행권·활성화·receipt·발행 예약. [알림 물리 모델](notification-current-contract.md) |
-| V21 | place_rating: (place_identity_id,anonymous_identifier CHAR(36)) 복합 PK, score INT CHECK 1~5, 공통 ID FK RESTRICT |
+## 유지한 제약과 기능
 
-사진은 submission_id FK RESTRICT, (submission_id,display_order) UNIQUE, 표시순1~5·바이트1~5,000,000 CHECK다. 총 장수·해상도·JPEG 검증은 앱에서도 수행한다. 사진 테이블에 외부 저장소 키는 없다.
+- room의 host_token·status·확정 호환 컬럼, 공공데이터 비교, content API, 관리자 role, RabbitMQ는 유지한다. 서버 확정 API는 여전히 없다.
+- curated_place.kakao_place_id 구컬럼·UNIQUE는 이번에 제거하지 않았다. JPA 연결값은 place_identity에서 읽는다.
+- place_submission은 승인 결과 resolved_curated_place_id로 자체 장소를 참조한다. 공통 placeId 직접 제보는 후속이다.
+- 사진은 JPEG MEDIUMBLOB, 제보 FK RESTRICT, 제보별 표시순 UNIQUE 및1~5 CHECK다. 승인 제보+ACTIVE 장소만 공개한다.
+- 별점은 공통ID+익명UUID 복합 PK, 정수1~5 CHECK다. 평균/수는 조회 시 계산한다.
+- participant는 id로 식별하고 닉네임 중복을 허용한다. 예상 인원3~8명 CHECK와 실제 최대8명의 서비스 제한을 구분한다.
 
-place_submission에는 아직 직접 place_identity_id FK가 없다. 승인 결과 resolved_curated_place_id로 자체 장소를 연결한다. facility_report는 제거되지 않았고 기존 curated_place.kakao_place_id도 보존한다. 초기 V13 이전 때 ID를 복사했어도 자체 장소 PK와 공통 ID는 다른 식별자다.
-
-유형은 현재 CAFE. STUDY_CAFE/LIBRARY·conversation_status·제보 공통 ID 직접 FK 등 과거 확장 도식은 미적용이다. 9/23 제품 합의는 기존 다섯 시설 필터이며 유형/대화 가능은 요청 시 재검토한다. [현행 도메인](domain.md)·[시스템 상태](current-system-status.md).
-
-이번 정비에서 미구현 컬럼을 DBML·Chen에서 제거하고, 남아 있는 레거시 테이블과 호환 컬럼을 복원했다. participant 닉네임 UNIQUE는 없고 역 연결은 800m 내 모든 지원 역을 대상으로 한다. 최대3개 제한·역명/노선 UNIQUE·room.status CHECK처럼 실제 DDL에 없는 제약을 추가하지 않았다.
-
-검증은 V1~V21 선언과 도식 파일을 대조하는 정적 검사다. SQL 파일 변경이나 마이그레이션 실행은 없으며 실제 서버의 수동 스키마 변경 여부까지 확인한 것은 아니다. DBML의 보조 인덱스23개는 명시 선언 기준이며 PK·MySQL이 자동 생성하는 FK 지원 인덱스는 이 숫자에서 제외한다. CHECK는52개다.
+정적 대조 결과 CHECK39개·명시 보조 인덱스19개다. MySQL이 자동 생성하는 FK 지원 인덱스는 이 수에서 제외한다. 격리 DB에서 V22→V23 원본 보존·JPA validate·새 주변 계산86건 일치를 검증했다. [현행 도메인](domain.md)·[시스템 상태](current-system-status.md).
 
 <details>
 <summary>이전 설계·구현·검증 기록 (당시 상태, 현재 계약 아님)</summary>

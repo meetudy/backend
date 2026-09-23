@@ -33,6 +33,10 @@ public class PlaceSubmission {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // 알림 전용 조건부 SQL만 갱신한다. 심사 엔티티의 오래된 값으로 완료 기록을 덮지 않는다.
+    @Column(name = "notification_job_id", insertable = false, updatable = false)
+    private Long notificationJobId;
+
     @Column(name = "submitted_name", length = 100)
     private String submittedName;
 

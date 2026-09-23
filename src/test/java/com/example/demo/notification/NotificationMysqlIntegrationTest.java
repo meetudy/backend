@@ -45,10 +45,13 @@ class NotificationMysqlIntegrationTest {
             }
             if (!connection.getMetaData().getTables("notification_verify", null, "submission_notification_activation", null).next())
                 ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/V18__add_notification_activation.sql"));
-            if (!connection.getMetaData().getTables("notification_verify", null, "submission_notification_receipt", null).next())
+            if (!connection.getMetaData().getColumns("notification_verify", null, "place_submission", "notification_job_id").next()
+                    && !connection.getMetaData().getTables("notification_verify", null, "submission_notification_receipt", null).next())
                 ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/V19__track_submission_notification_receipts.sql"));
             if (!connection.getMetaData().getColumns("notification_verify", null, "submission_notification_job", "publish_not_before").next())
                 ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/V20__throttle_notification_publication.sql"));
+            if (!connection.getMetaData().getColumns("notification_verify", null, "place_submission", "notification_job_id").next())
+                ScriptUtils.executeSqlScript(connection, new ClassPathResource("db/migration/V22__move_notification_receipt_to_submission.sql"));
         }
         factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource);
@@ -64,18 +67,18 @@ class NotificationMysqlIntegrationTest {
 
     @BeforeEach
     void resetOnlyVerificationRows() {
-        jdbc.update("DELETE FROM submission_notification_receipt");
+        jdbc.update("UPDATE place_submission SET notification_job_id=NULL");
         jdbc.update("DELETE FROM notification_verify.submission_notification_job");
         jdbc.update("DELETE FROM place_submission");
         jdbc.update("DELETE FROM submission_notification_activation");
         jdbc.update("INSERT INTO submission_notification_activation VALUES(1,TIMESTAMPADD(DAY,-2,TIMESTAMPADD(HOUR,9,UTC_TIMESTAMP(6))))");
-        for (long id=1; id<=6; id++) jdbc.update("INSERT INTO place_submission VALUES(?,NOW())", id);
+        for (long id=1; id<=6; id++) jdbc.update("INSERT INTO place_submission(id,created_at) VALUES(?,NOW())", id);
     }
 
     @AfterAll
     void close() {
         if (factory != null) {
-            jdbc.update("DELETE FROM submission_notification_receipt");
+            jdbc.update("UPDATE place_submission SET notification_job_id=NULL");
             jdbc.update("DELETE FROM notification_verify.submission_notification_job");
             jdbc.update("DELETE FROM place_submission");
             jdbc.update("DELETE FROM submission_notification_activation");
@@ -153,7 +156,8 @@ class NotificationMysqlIntegrationTest {
             context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource("test", Map.of(
                     "app.notification.messaging-enabled", "true", "app.notification.consumer-enabled", "true",
                     "app.notification.consumer-auto-startup", "false", "app.notification.queue", queue,
-                    "RABBITMQ_HOST", "127.0.0.1")));
+                    "RABBITMQ_HOST", "127.0.0.1", "RABBITMQ_PORT", "35672",
+                    "RABBITMQ_USERNAME", "guest", "RABBITMQ_PASSWORD", "guest")));
             context.registerBean(NotificationJobConsumer.Handler.class, () -> id -> {
                 if (failNext.getAndSet(false)) throw new org.springframework.dao.DataAccessResourceFailureException("simulated outage");
                 handler.handle(id);

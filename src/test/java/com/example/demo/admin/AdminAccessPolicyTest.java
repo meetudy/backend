@@ -17,6 +17,8 @@ class AdminAccessPolicyTest {
             assertFalse(AdminAccessPolicy.allows(role, "GET", "/api/admin/place-submissions/1/approve"));
             assertFalse(AdminAccessPolicy.allows(role, "POST", "/api/admin/operations/logs"));
             assertFalse(AdminAccessPolicy.allows(role, "GET", "/api/admin/experimental"));
+            assertFalse(AdminAccessPolicy.allows(role, "GET", "/api/admin/facility-reports"));
+            assertFalse(AdminAccessPolicy.allows(role, "POST", "/api/admin/facility-reports/1/approve"));
         }
         assertFalse(AdminAccessPolicy.allows(null, "GET", "/api/admin/auth/me"));
     }

@@ -1,5 +1,7 @@
 # API 명세 — 2026-09-23 현행
 
+> **2026-09-24 V23:** 테이블 17→13개 내부 정리. 실제 제공 중인 HTTP 경로·요청/응답 DTO·식별자 의미는 유지한다. 자체 800m 주변 검색은 현재 좌표 계산으로 전환했다. 공공 비교, 모임 hostToken/status/confirmed, content API는 유지한다. [변경 기록](schema-simplification-v23-2026-09-24.md).
+
 현재 컨트롤러·서비스·보안 필터 기준이다. AWS 실행 확인 범위는 [현재 상태](current-system-status.md)를 따른다. 아래 접힌 과거 명세의 예약 경로는 구현된 API로 간주하지 않는다.
 
 Base URL: 로컬 `http://localhost:8080`, AWS `https://api.djustamp.com`. Swagger `/swagger-ui.html`, OpenAPI `/v3/api-docs`. 로그인/로그아웃은 보안 필터가 처리하므로 컨트롤러 기반 Swagger에 없을 수 있다.

@@ -22,7 +22,6 @@ GRANT SELECT ON ${db}.* TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE, DELETE ON ${db}.room TO 'midpoint_app'@'%';
 GRANT INSERT, DELETE ON ${db}.participant TO 'midpoint_app'@'%';
 GRANT INSERT, UPDATE ON ${db}.place_submission TO 'midpoint_app'@'%';
-GRANT INSERT, UPDATE, DELETE ON ${db}.curated_place_station TO 'midpoint_app'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE TEMPORARY TABLES ON ${db}.* TO 'midpoint_migrator'@'%';
 "@
 $result = $sql | docker exec -i midpoint-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' 2>&1

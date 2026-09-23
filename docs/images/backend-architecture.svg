@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1530" viewBox="0 0 1920 1530">
+<title>Meetudy backend architecture</title>
+<desc>2026-09-23 source architecture: AWS Lightsail, Nginx, Spring Boot, MySQL, RabbitMQ, external APIs and manual GitHub Actions deployment.</desc>
+<rect width="1920" height="1530" fill="#f5f7fb"/>
+<text x="40" y="50" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#4168ae">MEETUDY</text>
+<text x="40" y="108" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="42" font-weight="700" fill="#14243e">백엔드 시스템 아키텍처</text>
+<text x="40" y="139" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="400" fill="#293b55">2026.09.23 · main e7ac664 기준  |  실선: 요청·데이터 흐름  ·  하단: 수동 배포 흐름</text>
+<rect x="325" y="175" width="1180" height="1055" rx="22" fill="#edf2fa" stroke="#b6c8e3" stroke-width="2"/>
+<text x="350" y="213" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="23" font-weight="700" fill="#30517d">AWS Lightsail · Ubuntu · 단일 테스트 서버</text>
+<rect x="650" y="240" width="825" height="665" rx="18" fill="#ffffff" stroke="#9cb3d5" stroke-width="2"/>
+<text x="675" y="276" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#1e466c">APP CONTAINER  ·  Java 25 / Spring Boot 4.1.0</text>
+<rect x="40" y="305" width="240" height="190" rx="16" fill="#ffffff" stroke="#d5ddec" stroke-width="2"/>
+<text x="60" y="345" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="25" font-weight="700" fill="#293b55">클라이언트</text>
+<text x="60" y="377" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">일반 사용자 화면</text>
+<text x="60" y="404" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">관리자 검수 화면</text>
+<text x="60" y="431" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">HTTPS / JSON · JPEG</text>
+<rect x="355" y="305" width="250" height="190" rx="16" fill="#e5efff" stroke="#94b1dc" stroke-width="2"/>
+<text x="375" y="344" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#293b55">Nginx</text>
+<text x="375" y="377" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">TLS · Let’s Encrypt</text>
+<text x="375" y="404" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">리버스 프록시</text>
+<text x="375" y="431" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">로그인·제보 POST 제한</text>
+<text x="375" y="458" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">IP별 + 전체 요청량</text>
+<polyline points="280,355 355,355" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="355.0,355.0 344.2,360.2 344.2,349.8" fill="#496b99"/>
+<text x="286" y="344" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#293b55">443</text>
+<polyline points="605,355 680,355" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="680.0,355.0 669.2,360.2 669.2,349.8" fill="#496b99"/>
+<text x="375" y="527" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#293b55">앱 연결: 127.0.0.1:8080</text>
+<rect x="680" y="310" width="765" height="90" rx="16" fill="#eff6ff" stroke="#d5ddec" stroke-width="2"/>
+<text x="700" y="348" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="23" font-weight="700" fill="#293b55">Spring Security</text>
+<text x="700" y="382" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">관리자 세션 · CSRF · BCrypt · 역할/활성 상태 검사 · 계정별 실패 잠금</text>
+<rect x="680" y="445" width="765" height="105" rx="16" fill="#ffffff" stroke="#d5ddec" stroke-width="2"/>
+<text x="700" y="483" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="23" font-weight="700" fill="#293b55">Spring MVC · 업무 서비스</text>
+<text x="700" y="517" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">모임·참가자 / 장소·별점 / 제보·사진·관리자 승인</text>
+<text x="700" y="544" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Controller → Service → Repository  ·  JPA / Hibernate + JdbcTemplate</text>
+<polyline points="1060,400 1060,445" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1060.0,445.0 1054.8,434.2 1065.2,434.2" fill="#496b99"/>
+<rect x="680" y="600" width="235" height="145" rx="16" fill="#e9f5f0" stroke="#9cbfb0" stroke-width="2"/>
+<text x="700" y="637" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">지하철 계산 엔진</text>
+<text x="700" y="672" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">순수 Java · 메모리</text>
+<text x="700" y="698" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#293b55">DB 원천 → 부팅 시 APSP</text>
+<text x="700" y="726" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">요청은 계산표 조회</text>
+<rect x="950" y="600" width="225" height="145" rx="16" fill="#fff5df" stroke="#d7b86b" stroke-width="2"/>
+<text x="970" y="637" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">Caffeine 캐시 *</text>
+<text x="970" y="672" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">주변 검색 성공 결과</text>
+<text x="970" y="698" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#293b55">완료 후 1분 · 최대256개</text>
+<text x="970" y="726" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">같은 키 동시 로딩 공유</text>
+<rect x="1210" y="600" width="235" height="145" rx="16" fill="#edf5ff" stroke="#d5ddec" stroke-width="2"/>
+<text x="1230" y="637" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">WebClient</text>
+<text x="1230" y="672" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">카카오 / 공공 API 호출</text>
+<text x="1230" y="699" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">MVC 서비스에서 사용</text>
+<text x="1230" y="726" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">외부 실패 → 업무 오류</text>
+<polyline points="797,550 797,600" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="797.0,600.0 791.8,589.2 802.2,589.2" fill="#496b99"/>
+<polyline points="1062,550 1062,600" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1062.0,600.0 1056.8,589.2 1067.2,589.2" fill="#496b99"/>
+<polyline points="1327,550 1327,600" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1327.0,600.0 1321.8,589.2 1332.2,589.2" fill="#496b99"/>
+<polyline points="1175,672 1210,672" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1210.0,672.0 1199.2,677.2 1199.2,666.8" fill="#496b99"/>
+<rect x="680" y="795" width="470" height="90" rx="16" fill="#f2ecfc" stroke="#beabd8" stroke-width="2"/>
+<text x="700" y="833" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="23" font-weight="700" fill="#293b55">Spring Scheduling · AMQP</text>
+<text x="700" y="867" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">20시 집계 · DB 작업/완료 기록 · 발행/소비 · 재시도</text>
+<rect x="1190" y="795" width="255" height="90" rx="16" fill="#f2ecfc" stroke="#beabd8" stroke-width="2"/>
+<text x="1210" y="830" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#293b55">Logback → HttpClient</text>
+<text x="1210" y="867" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">ERROR 비동기 · 중복 억제</text>
+<rect x="1555" y="580" width="325" height="125" rx="16" fill="#fff7d4" stroke="#d7c46f" stroke-width="2"/>
+<text x="1575" y="619" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#293b55">Kakao</text>
+<text x="1575" y="652" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Local API · 카페/키워드 검색</text>
+<text x="1575" y="679" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">도보 경로 조회 (SHORTEST)</text>
+<rect x="1555" y="755" width="325" height="100" rx="16" fill="#e9f5f0" stroke="#9cbfb0" stroke-width="2"/>
+<text x="1575" y="793" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="23" font-weight="700" fill="#293b55">공공데이터 API</text>
+<text x="1575" y="827" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">소상공인 상가정보 · 제보 비교</text>
+<polyline points="1445,630 1555,630" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1555.0,630.0 1544.2,635.2 1544.2,624.8" fill="#496b99"/>
+<polyline points="1445,710 1515,710 1515,800 1555,800" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1555.0,800.0 1544.2,805.2 1544.2,794.8" fill="#496b99"/>
+<rect x="355" y="1050" width="380" height="145" rx="16" fill="#e5efff" stroke="#94b1dc" stroke-width="2"/>
+<text x="375" y="1089" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#293b55">MySQL 8.0</text>
+<text x="375" y="1122" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">모임·장소·제보·익명 별점·알림 상태</text>
+<text x="375" y="1149" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">사진 JPEG: MEDIUMBLOB</text>
+<text x="375" y="1176" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">지하철 원천 · V1~V21 · 데이터 볼륨</text>
+<rect x="785" y="1050" width="300" height="145" rx="16" fill="#f2ecfc" stroke="#beabd8" stroke-width="2"/>
+<text x="805" y="1089" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#293b55">RabbitMQ</text>
+<text x="805" y="1122" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">제보 알림 작업 전달</text>
+<text x="805" y="1149" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">실패 메시지 → DLQ</text>
+<text x="805" y="1176" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">브로커 컨테이너</text>
+<rect x="1135" y="1050" width="340" height="145" rx="16" fill="#e9f5f0" stroke="#9cbfb0" stroke-width="2"/>
+<text x="1155" y="1089" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#293b55">Flyway</text>
+<text x="1155" y="1122" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">별도 migration 컨테이너</text>
+<text x="1155" y="1149" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">전용 계정으로 스키마 변경</text>
+<text x="1155" y="1176" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">앱 시작 시 JPA validate</text>
+<polyline points="680,490 625,490 625,990 545,990 545,1050" fill="none" stroke="#496b99" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="545.0,1050.0 539.8,1039.2 550.2,1039.2" fill="#496b99"/>
+<text x="365" y="979" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="19" font-weight="400" fill="#293b55">조회·저장 / 트랜잭션</text>
+<polyline points="920,885 920,1050" fill="none" stroke="#806199" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="920.0,1050.0 914.8,1039.2 925.2,1039.2" fill="#806199"/>
+<polygon points="920.0,885.0 925.2,895.8 914.8,895.8" fill="#806199"/>
+<text x="940" y="953" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#725087">작업 발행 / 소비</text>
+<polyline points="1135,1167 1110,1167 1110,1210 700,1210 700,1195" fill="none" stroke="#4b8870" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="700.0,1195.0 705.2,1205.8 694.8,1205.8" fill="#4b8870"/>
+<text x="1155" y="1027" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Docker Compose로 실행</text>
+<rect x="1555" y="1050" width="325" height="145" rx="16" fill="#f2ecfc" stroke="#beabd8" stroke-width="2"/>
+<text x="1575" y="1089" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#293b55">Slack Webhooks</text>
+<text x="1575" y="1122" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">① 정기 제보 알림</text>
+<text x="1575" y="1149" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">② ERROR 로그 알림</text>
+<text x="1575" y="1176" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">서로 다른 전송 경로</text>
+<polyline points="1150,840 1170,840 1170,975 1500,975 1500,1095 1555,1095" fill="none" stroke="#806199" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1555.0,1095.0 1544.2,1100.2 1544.2,1089.8" fill="#806199"/>
+<text x="1240" y="960" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#725087">제보 알림 · WebClient</text>
+<polyline points="1445,840 1530,840 1530,1145 1555,1145" fill="none" stroke="#806199" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1555.0,1145.0 1544.2,1150.2 1544.2,1139.8" fill="#806199"/>
+<text x="40" y="590" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#293b55">공개 / 관리자 접근</text>
+<text x="40" y="628" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">일반 회원 로그인 없음</text>
+<text x="40" y="658" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">관리자는 세션 인증</text>
+<text x="40" y="688" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">8080은 루프백 바인딩</text>
+<text x="40" y="755" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#293b55">API 문서</text>
+<text x="40" y="793" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">SpringDoc 3.1.0</text>
+<text x="40" y="823" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Swagger UI / OpenAPI</text>
+<text x="40" y="895" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#293b55">애플리케이션 구성</text>
+<text x="40" y="933" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">하나의 Spring Boot 앱</text>
+<text x="40" y="963" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">계산·캐시·세션은 메모리</text>
+<rect x="40" y="1270" width="1840" height="165" rx="18" fill="#ffffff" stroke="#c8d4e6" stroke-width="2"/>
+<text x="60" y="1302" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">빌드 · 테스트 · 수동 배포</text>
+<rect x="60" y="1320" width="300" height="95" rx="16" fill="#f5f8fc" stroke="#d5ddec" stroke-width="2"/>
+<text x="80" y="1357" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">GitHub · main</text>
+<text x="80" y="1392" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Run workflow 수동 실행</text>
+<rect x="405" y="1320" width="425" height="95" rx="16" fill="#f5f8fc" stroke="#d5ddec" stroke-width="2"/>
+<text x="425" y="1357" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">GitHub Actions</text>
+<text x="425" y="1392" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Gradle 9.5.1 · JUnit / MockMvc / Mockito</text>
+<rect x="875" y="1320" width="350" height="95" rx="16" fill="#f5f8fc" stroke="#d5ddec" stroke-width="2"/>
+<text x="895" y="1357" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">SSH / SCP</text>
+<text x="895" y="1392" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">검증된 JAR·배포 파일 전송</text>
+<rect x="1270" y="1320" width="590" height="95" rx="16" fill="#f5f8fc" stroke="#d5ddec" stroke-width="2"/>
+<text x="1290" y="1357" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="22" font-weight="700" fill="#293b55">Lightsail 배포 스크립트</text>
+<text x="1290" y="1392" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#293b55">Docker 이미지 빌드 → Flyway → 앱 교체 → 추천 API 확인</text>
+<polyline points="360,1370 405,1370" fill="none" stroke="#688098" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="405.0,1370.0 394.2,1375.2 394.2,1364.8" fill="#688098"/>
+<polyline points="830,1370 875,1370" fill="none" stroke="#688098" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="875.0,1370.0 864.2,1375.2 864.2,1364.8" fill="#688098"/>
+<polyline points="1225,1370 1270,1370" fill="none" stroke="#688098" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1270.0,1370.0 1259.2,1375.2 1259.2,1364.8" fill="#688098"/>
+<text x="40" y="1468" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="18" font-weight="400" fill="#775715">* Caffeine과 목록 placeId는 구현·push 완료, AWS 배포 확인 전. 정기 알림의 첫 전체 실행과 API JVM 오류 알림 검증은 남아 있음.</text>
+<text x="40" y="1500" font-family="Malgun Gothic, Noto Sans KR, sans-serif" font-size="17" font-weight="400" fill="#65758a">구현 구조와 확인 상태를 구분한 그림입니다. 화살표는 주요 흐름이며 모든 메서드 호출·DB 접근을 열거하지 않습니다.</text>
+</svg>

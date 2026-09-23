@@ -70,4 +70,23 @@ class NotificationJobExecutionServiceTest {
         assertThrows(BusinessException.class, () -> service.complete(execution, SubmissionNotificationJob.Status.PENDING));
         verifyNoInteractions(jobs, manager);
     }
+
+    @Test
+    void missingOrPreviouslyNotifiedSubmissionRollsBackEntireCompletion() {
+        var execution = new NotificationJobExecutionService.Execution(42, "12345678-1234-4234-8234-123456789012");
+        when(jobs.completeExecution(42, execution.token(), "SUCCEEDED")).thenReturn(1);
+        when(jobs.recordDelivered(1, 42)).thenReturn(1);
+        when(jobs.recordDelivered(2, 42)).thenReturn(0);
+        assertThrows(BusinessException.class, () -> service.completeDelivered(execution, java.util.List.of(1L, 2L)));
+        verify(manager).rollback(tx);
+        verify(manager, never()).commit(any());
+    }
+
+    @Test
+    void staleOwnerCannotMarkSubmissionsDelivered() {
+        var execution = new NotificationJobExecutionService.Execution(42, "12345678-1234-4234-8234-123456789012");
+        when(jobs.completeExecution(42, execution.token(), "SUCCEEDED")).thenReturn(0);
+        assertFalse(service.completeDelivered(execution, java.util.List.of(1L)));
+        verify(jobs, never()).recordDelivered(anyLong(), anyLong());
+    }
 }

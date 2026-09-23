@@ -20,14 +20,14 @@ import java.util.*;
 /** 800m 자체 장소와 실시간 카페를 메모리에서 병합하고 설문 우선순위로 정렬한다. */
 @Service
 public class PlaceService {
-    private final CuratedPlaceStationService curated;
+    private final CuratedPlaceNearbyService curated;
     private final KakaoPlaceCollector collector;
     private final StationSearchCenter centers;
     private final com.example.demo.place.repository.RatingPlaceRepository identities;
     private final PlaceSuitabilityClassifier classifier = new PlaceSuitabilityClassifier();
     private final BrandFacilityHintPolicy hints = new BrandFacilityHintPolicy();
 
-    public PlaceService(CuratedPlaceStationService curated, KakaoPlaceCollector collector,
+    public PlaceService(CuratedPlaceNearbyService curated, KakaoPlaceCollector collector,
                         StationSearchCenter centers, com.example.demo.place.repository.RatingPlaceRepository identities) {
         this.curated = curated;
         this.collector = collector;
@@ -49,18 +49,18 @@ public class PlaceService {
         return new PlaceResponse(station, 800, merge(own, live, center));
     }
 
-    List<Candidate> merge(List<CuratedPlaceStation> own, List<KakaoPlace> live,
+    List<Candidate> merge(List<CuratedPlaceNearbyService.NearbyPlace> own, List<KakaoPlace> live,
                           StationSearchCenter.Coordinate center) {
         List<Candidate> result = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         // 외부 대기가 끝난 뒤 연결만 일괄 조회한다. 자체 ID와 공통 ID의 숫자가 같다고 가정하지 않는다.
         var identityIds = identities.findIdentityIdsByKakaoIds(live.stream().map(KakaoPlace::id).distinct().toList());
         for (var link : own) {
-            var p = link.getCuratedPlace();
+            var p = link.place();
             if (p.getKakaoPlaceId() != null && !p.getKakaoPlaceId().isBlank()) seen.add(p.getKakaoPlaceId());
             result.add(new Candidate(Source.CURATED, p.getId().toString(), p.getKakaoPlaceId(), p.getName(),
                     p.getPlaceType(), p.getLatitude(), p.getLongitude(), p.getRoadAddress(), p.getKakaoPlaceUrl(),
-                    link.getStraightLineDistanceMeters(), status(p), p.getPowerLevel(), p.getSeatLevel(),
+                    link.distanceMeters(), status(p), p.getPowerLevel(), p.getSeatLevel(),
                     p.getWifiStatus(), p.getReservationStatus(), p.getSizeLevel(), Suitability.NORMAL,
                     p.getWifiStatus() == AvailabilityStatus.UNKNOWN ? hints.infer(p.getName()).wifiHint()
                             : BrandFacilityHintPolicy.WifiHint.UNKNOWN, p.getPlaceIdentity().getId()));
@@ -77,7 +77,7 @@ public class PlaceService {
             } catch (NumberFormatException | NullPointerException ex) {
                 throw new BusinessException(ErrorCode.PLACE_PROVIDER_UNAVAILABLE);
             }
-            int distance = CuratedPlaceStationService.distanceMeters(lat.doubleValue(), lon.doubleValue(),
+            int distance = PlaceDistance.meters(lat.doubleValue(), lon.doubleValue(),
                     center.latitude().doubleValue(), center.longitude().doubleValue());
             if (distance > 800) continue; // 두 출처에 같은 직선거리 공식과 경계를 적용한다.
             seen.add(p.id());

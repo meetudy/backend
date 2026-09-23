@@ -1,6 +1,6 @@
 # 도메인 — 2026-09-23 현행
 
-[물리 구조](erd.md)는 V21 기준이다. 목표 설계와 실행 상태를 혼동하지 않도록 현재 용어·규칙을 먼저 정리한다.
+[물리 구조](erd.md)는 소스 V22 기준이며 AWS 확인은 V21까지다. 알림 완료 기록은 제보의 nullable notification_job_id에 저장한다. 목표 설계와 실행 상태를 혼동하지 않도록 현재 용어·규칙을 먼저 정리한다.
 
 | 도메인 | 의미·현재 제약 |
 |---|---|
@@ -19,7 +19,7 @@
 
 목록은 공통 placeId를 함께 반환하며 CURATED sourceId는 자체 장소 행 ID로 유지한다. 상세·별점 placeId는 공통 ID다. 둘은 동일 숫자라고 가정하지 않는다. 읽기만으로 공통 ID를 만들지 않고 외부 별점 저장 때 필요하면 점수와 함께 원자적으로 발급한다. 제보는 아직 공통 ID 직접 입력을 받지 않는다.
 
-카카오 ID는 외부 장소를 대응시키는 nullable UNIQUE 값이며 외부 DB에 걸린 FK가 아니다. 실제 FK는 curated_place.place_identity_id → place_identity.id다. 목록 placeId 추가는 이 연결을 응답에 드러내는 변경이며 기존 PK나 DB 구조를 바꾸지 않는다. [현행 DBML](erd.dbml)과 [Chen 8쪽](erd-chen.drawio)은 이 구분을 반영한다.
+카카오 ID는 외부 장소를 대응시키는 nullable UNIQUE 값이며 외부 DB에 걸린 FK가 아니다. 실제 FK는 curated_place.place_identity_id → place_identity.id다. 목록 placeId 추가는 이 연결을 응답에 드러내는 변경이며 기존 PK나 DB 구조를 바꾸지 않는다. [현행 DBML](erd.dbml)과 [Chen 전체 도식](erd-chen.drawio)은 이 구분을 반영한다.
 
 자체 시설의 UNKNOWN은 모름, 제보 null은 미입력이다. NONE/UNAVAILABLE은 확인된 부정값이며 미입력과 다르다. 승인 시 제출된 시설만 갱신하고 설명 미입력은 기존값 유지다. 사진은 승인순 누적, 첫 사진이 대표다. 기본정보는 승인 요청의 선택 본문으로 직접 확인값을 보완할 수 있고 자동 비교 원본은 보존한다.
 
@@ -31,7 +31,7 @@
 
 역 주변 카카오 검색은 로컬 최신 코드에서 완료 후1분 메모리 캐시를 사용한다. 자체 DB에 이름·주소·좌표를 카카오 검색값으로 축적하지 않는다. 제보 comparison의 요청 내 처리와 도보 응답 비저장은 유지한다. [정책 경계](kakao-nearby-cache-2026-09-23.md).
 
-확정·재확정/서버 공유/회원/찜 API는 없다. 장소 유형은 CAFE이며 기존 다섯 시설 필터를 사용한다. facility_report 이전·공통 ID 직접 제보·주소/GPS 보조는 후속이다. AWS·로컬 상태는 [현재 현황](current-system-status.md)에서 별도로 확인한다.
+확정·재확정/서버 공유/회원/찜 API는 없다. 장소 유형은 CAFE이며 기존 다섯 시설 필터를 사용한다. 공통 ID 직접 제보·주소/GPS 보조는 후속이다. V23은 미사용 place/station_collection/facility_report와 파생 curated_place_station을 제거한다. 자체 주변 검색은 현재 ACTIVE 장소·좌표를 읽어 800m 이내를 계산하며 공통 ID와 공개 API 계약은 유지한다. AWS·로컬 상태는 [현재 현황](current-system-status.md)에서 별도로 확인한다.
 
 <details>
 <summary>이전 설계·구현·검증 기록 (당시 상태, 현재 계약 아님)</summary>

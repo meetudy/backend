@@ -9,9 +9,10 @@ public final class AdminAccessPolicy {
         if (role == null) return false;
         if (method.equals("GET") && (path.matches("/api/admin/submission-photos/[1-9][0-9]*") || path.matches("/api/admin/place-submissions/[1-9][0-9]*/photos"))) return true;
         if (method.equals("GET") && path.equals("/api/admin/auth/me")) return true;
-        // 아래 기능 경로는 권한 예약이다. 실제 컨트롤러 구현 완료를 의미하지 않는다.
-        if (method.equals("GET") && path.matches("/api/admin/(place-submissions|facility-reports)(/[1-9][0-9]*)?")) return true;
-        if (method.equals("POST") && path.matches("/api/admin/(place-submissions|facility-reports)/[1-9][0-9]*/(approve|reject)")) return true;
+        // 실제 제공하는 통합 제보 조회·검수 경로다.
+        if (method.equals("GET") && path.matches("/api/admin/place-submissions(/[1-9][0-9]*)?")) return true;
+        if (method.equals("POST") && path.matches("/api/admin/place-submissions/[1-9][0-9]*/(approve|reject)")) return true;
+        // 운영/계정 관리는 권한 예약이며 실제 컨트롤러 구현 완료를 의미하지 않는다.
         if (method.equals("GET") && (path.equals("/api/admin/operations/status") || path.equals("/api/admin/operations/logs"))) {
             return role == AdminRole.OPERATOR || role == AdminRole.SUPER_ADMIN;
         }
